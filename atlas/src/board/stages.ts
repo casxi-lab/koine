@@ -29,6 +29,10 @@ const WAITING: Readonly<Record<Waits, [on: string, next: string]>> = {
   'app-closed': ['Mac 上的 Antigravity 没有开', `开了${BACK}`], 'app-signed-out': ['Antigravity 没有登录', `登录了${BACK}`],
   'app-account': ['Antigravity 现在登录的是另一个账号', '换回来自己接着送，送之前再看一遍前提；停止与重启满 5 分钟就不做了。'],
   'app-unread': ['读不到 Antigravity', '读得到了自己接着送；一直这样，就告诉会话。'],
+  // Of a handing over (koine/0.4/A03/T01, a03-t01-states.tsv), here and below.
+  handing: ['这个项目已有一次交接在做', '那一条到头了自己接着来。'],
+  'old-open': ['旧会话还开着', '把说明复制给它，它写完以后把它关掉，关了自己接着做。'],
+  'no-note': ['旧会话关了，没有看到交接说明', '到 App 里再打开它，把这一条的说明复制给它，写好再关；两份以上的只留一份。'],
 };
 /** Stands for the number of the command itself. */
 const ITS = '…';
@@ -40,7 +44,7 @@ const WITH = {
   },
   delivered: { 'app-ledger': ['送到了，等台账里的记录', '不用做什么。'] },
   'no-report': { 'app-ledger': ['送到了，台账里没有它的记录', '到会话里看它做到哪里。'] },
-  done: { 'background-unread': ['停下了，后台还有没有命令读不到', '到 App 里看一眼。'] },
+  done: { 'background-unread': ['停下了，后台还有没有命令读不到', '到 App 里看一眼。'], 'no-list': ['交接好了，新会话没有逐项回报', '要的话，给它发一条消息问。'] },
   'not-followed': { 'app-account': ['没有做完：送的时候 Antigravity 换了登录', '到 App 里看过再签。'], 'app-unread': ['没有做完：停没停下，读不到', '到 App 里看一眼。'] },
   unknown: {
     'app-queued': ['不知道做没做：可能还排在 App 里', `${notCounted(ITS)}。`],
@@ -117,6 +121,10 @@ const WHY: Readonly<Record<Exclude<Reason, Besides> | Ended | 'malformed', Why>>
   replied: () => ['会话已经答了', '不用再签。'],
   'not-resumed': () => ['会话停了，没有再开起来', '还要它，就再签一次重启。'],
   'app-closed': away('app-closed'), 'app-signed-out': away('app-signed-out'), 'app-account': away('app-account'), 'app-unread': away('app-unread'),
+  'too-old': () => ['过了 24 小时还没有轮到', AGAIN],
+  handing: () => ['这个项目正在交接', '等它到头再签；等不下去，就给旧会话或新会话签停止。'],
+  'no-note': d => [`没有看到能用的交接说明${/\d+$/.test(d ?? '') ? `：写着这个编号的有 ${/\d+$/.exec(d!)![0]} 份` : ''}`, '旧会话开着的，叫它写好，再签一次；停着的先签重启，再签交接。两份以上的只留一份。'],
+  'not-taken-over': d => [`旧会话停了，新会话没有打开${d === undefined ? '' : `，${d === 'elsewhere' ? '另有一个会话开着' : d.startsWith('unread-') ? `${accountOf(d.slice(7))} 的会话读不出来` : (STEP as Readonly<Record<string, string>>)[d] ?? `Mac 上的 ${d} 与装的时候不一样`}`}`, '再签一次交接，直接开新的；或接着用旧会话：调度程序开的签重启，App 里的到 App 里再打开。'],
   'app-unset': () => ['Mac 上没有配 Antigravity', '加回配置才管得了；要停，到 App 里停。'],
   'app-cannot': () => ['Antigravity 的会话做不了这一种', '照按钮旁边写的做。'],
 };

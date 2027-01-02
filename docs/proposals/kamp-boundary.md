@@ -1,13 +1,15 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: kamp/0.1/C00/T00
 batch: 1
 criteria: [D1, D2, D3, D4, D5]
+decided_by: [ADR-0129]
 ---
 
 # ADR-NNNN（稿）：绘图与几何的内核与应用分界
 
+- **决定**：负责人 2027-01-02（UTC）批准，连同“送批时写明”的 15 条（OD-W26）。正式的文字是 [ADR-0129](../decisions/0129-kamp-boundary.md)，两处不同时以它为准。本页照送批时的原样留着作来历，下面写“等负责人批准”“kyklo 还没有立项”的几处，是那以前的话。
 - **性质**：`kamp/0.1/C00/T00` 写的分界稿，`kamp/0.1/C00/T01` 照会签意见改过，还不是已采纳的决定。正文各节照 [ADR 模板](../../templates/adr.md) 写，负责人批准之后才转成 ADR。
 - **日期**：2026-12-23；2026-12-24 照会签意见改过（America/Los_Angeles）。
 - **编号**：`ADR-NNNN` 是占位。转成 ADR 时由 kamp 的项目会话从台账领（kamp 2026-12-26 切换到台账；在那之前要由 koine 的项目会话代领）。

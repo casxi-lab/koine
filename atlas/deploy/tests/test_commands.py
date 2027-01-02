@@ -8,6 +8,7 @@ import contextlib
 import hashlib
 import inspect
 import json
+import re
 import sqlite3
 import tempfile
 import threading
@@ -748,6 +749,23 @@ class Launcher(CommandsCase):
         self.start()
         self.assertEqual({row["number"]: row.get("stage") for row in self.list()["commands"]}, {number(one): {"at": "counted"}, number(two): None})
 
+    def test_how_far_a_handing_over_is(self):
+        """koine/0.4/A03/T01: every row of progress/data/koine-0.4/a03-t01-states.tsv gets there as it was said, with each of its reasons and details."""
+        rows = [line.split("\t") for line in (ROOT.parent / "progress/data/koine-0.4/a03-t01-states.tsv").read_text(encoding="utf-8").splitlines()][1:]
+        words = lambda cell: re.findall(r"[a-z0-9][a-z0-9-]*", cell.replace("账号", "3")) or [None]
+        stages = [{"at": at, **({} if reason is None else {"reason": reason}), **({} if detail is None else {"detail": detail})}
+                  for _, at, reasons, details, *_ in rows for reason in words(reasons) for detail in words(details)]
+        # The words of a turn that is not its own, and how many notes there are of one number.
+        stages += [{"at": "delivered", "detail": "merged"}, {"at": "merged", "detail": "told"}, {"at": "not-followed", "reason": "no-note", "detail": "asked-2"}, {"at": "queued", "reason": "no-note", "detail": "2", "since": AT}]
+        self.assertEqual((len(rows), {"at": "not-done", "reason": "elsewhere", "detail": "unread-3"} in stages, {"at": "delivered", "detail": "opening"} in stages), (27, True, True))
+        handoff = command(1, "handoff", account=2, target={"stage": "koine/0.4", "session": "0a1b2c3d"}, body={})
+        self.ask()
+        self.send(handoff)
+        for stage in stages:
+            with self.subTest(stage):
+                self.given(launcher=self.SAID, results=[result(handoff, stage=stage)])
+                self.assertEqual([row["stage"] for row in self.list()["commands"]], [stage])
+
     def test_the_topic_is_its_own(self):
         self.ask()
         before = self.topic()
@@ -958,15 +976,20 @@ class Launcher(CommandsCase):
         one, other = self.REPORTS["leads"]["leads"]
         said = lambda *leads, **more: {**self.SAID, "sessions": [{**self.SESSION, **more}], "leads": list(leads)}
         self.ask()
-        for good in (said(), said(context=0), said(context=100), said(*[one] * 50), said({**one, "context": 0}), said({name: value for name, value in one.items() if name != "context"})):
+        handed = {**other["handed"], "at": AT}
+        for good in (said(), said(context=0), said(context=100), said(*[one] * 32), said({**one, "context": 0}), said({name: value for name, value in one.items() if name != "context"}),
+                     # Design rows 15 and 42, and state 10: which one it took over from, which took over from it and when, and whether its note says all.
+                     said({**one, "from": "0a1b2c3d"}, {**other, "from": "0a1b2c3d", "handed": handed}), said({**one, "note": "whole"}, {**one, "note": "partial"})):
             with self.subTest(good=good):
                 self.assertEqual(self.ask(launcher=good)[0], 200)
                 self.assertEqual(self.topics()["launcher"], good)
         for wrong in (*(said(context=context) for context in (-1, 101, 79.5, True, "80", None)), *(said({**one, "context": context}) for context in (-1, 101, 79.5, True, "80", None)),
                       *(said({**one, **more}) for more in ({"session": "x"}, {"stage": "koine/0.4/A03/T01"}, {"stage": "Koine 0.4"}, {"stage": None}, {"account": 0}, {"status": "asleep"}, {"status": []}, {"asked": None}, {"actual": {"model": "x"}},
-                                                           {"title": "x"}, {"link": "https://x"}, {"task": "koine/0.4/A03/T01"}, {"handed": None}, {"handed": {}}, {"handed": {**other["handed"], "name": "x"}}, {"handed": {**other["handed"], "session": "x"}})),
+                                                           {"title": "x"}, {"link": "https://x"}, {"task": "koine/0.4/A03/T01"}, {"handed": None}, {"handed": {}}, {"handed": {**other["handed"], "name": "x"}}, {"handed": {**other["handed"], "session": "x"}},
+                                                           {"handed": {**handed, "at": "now"}}, {"handed": {**handed, "at": None}}, {"handed": {"at": AT}}, {"from": None}, {"from": "the app"}, {"from": {"session": "0a1b2c3d"}},
+                                                           {"note": True}, {"note": []}, {"note": "2027-01-15-project.md"}, {"kept": {"number": number(command())}})),
                       *(said({key: value for key, value in one.items() if key != name}) for name in ("session", "stage", "account", "status", "asked", "actual")),
-                      said(*[one] * 51), said(5), {**self.SAID, "leads": None}, {**self.SAID, "leads": {}}):
+                      said(*[one] * 33), said(5), {**self.SAID, "leads": None}, {**self.SAID, "leads": {}}):
             with self.subTest(wrong=wrong):
                 self.assertEqual(self.ask(launcher=wrong)[0], 400)
 

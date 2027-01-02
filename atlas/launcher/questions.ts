@@ -97,6 +97,8 @@ interface Asking {
 const DAY_MS = 24 * 3_600_000, KEPT_MS = 7 * DAY_MS, UNANSWERED_MS = 90 * DAY_MS;
 /** How long a session is at rest before what is not in its record is taken as not coming; and how long the writing of an event may take. */
 const REST_MS = 10_000, WRITE_MS = 60_000;
+/** How long after its file says that a session is at rest the last lines of its turn may still come into its record. Measured: up to a tenth of a second. */
+const LATE_MS = 1000;
 /** How long an answer counts as the verifier gave it: its passkey may be revoked while that is away. The verifier, which gives so many at a time, comes round to each of some hundreds within this. */
 const GIVEN_MS = 60_000;
 const OVER: readonly State[] = ['done', 'no-report', 'merged', 'not-done', 'unknown'];
@@ -220,8 +222,9 @@ export class Questions {
     if (!a || a.seq === 0) return { is: 'refused', why: 'not-yours' };
     if (a.ack === call) return { is: 'acked', number };
     if (a.state === 'done') return { is: 'refused', why: 'again' };
-    const { arrivals } = this.look(a, s), last = arrivals.at(-1);
-    if (arrivals.some(e => e.begun) || (last && isOwn(last))) this.change(a, { ack: call, ...READ, arrived: a.arrived ?? arrivals[0].at });
+    // Where the record cannot be read just now, what it had last may not be the turn that this was said in: the next time that it can be tells.
+    const { arrivals, isRead } = this.look(a, s), last = arrivals.at(-1);
+    if (arrivals.some(e => e.begun) || (isRead && last && isOwn(last))) this.change(a, { ack: call, ...READ, arrived: a.arrived ?? arrivals[0].at });
     else if (a.ack === undefined) this.change(a, { ack: call });
     return { is: 'acked', number };
   }
@@ -307,12 +310,17 @@ export class Questions {
 
   /** What the session's record has of it by now. */
   private look(a: Answer, s: Session | undefined): Sent & { isRead: boolean } {
-    const { sight, clock } = this.o;
+    const { sight, clock, now } = this.o;
     if (!this.tracks.has(a)) this.tracks.set(a, { read: a.from ?? 0, arrivals: [], since: clock(), isRead: false });
     const track = this.tracks.get(a)!, file = s && sight.fileOf(s);
     try {
       const record = s && sight.recordOf(s);
-      if (record !== undefined) readOn(record, a.number, track, clock(), file?.id === s!.id ? file : undefined);
+      if (record !== undefined) {
+        readOn(record, a.number, track, clock());
+        // A turn of its own without a line of the session's yet: whether that did it, its last lines say. To the others nothing is said meanwhile, as while a turn goes on.
+        const last = track.arrivals.at(-1), isLate = last && isOwn(last) && last.begun === undefined && file && Math.abs(now() - file.since) < LATE_MS;
+        if (file?.id === s!.id && !isLate) readOn(record, a.number, track, clock(), file);
+      }
       track.isRead = record !== undefined;
     } catch {
       track.isRead = false;

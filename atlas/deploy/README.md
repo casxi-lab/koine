@@ -11,6 +11,8 @@ Mac pusher (launchd) ── Gateway ── PUT /api/bundle (Exact route, token) 
 Mac collector (launchd) ── Gateway ── PUT /api/sessions (same) ────────────▶ server :8081
                          └─ Gateway ── PUT /api/usage/report (same) ────────▶ server :8081
 Mac verifier ── Gateway ── POST /api/commands/next (same, its own token) ──▶ server :8081
+             └─ Gateway ── POST /api/push/next (same as that) ─────────────▶ server :8081
+             └─ POST, sealed ── Apple's, Google's or Mozilla's push service ──▶ the owner's phone
 browser ── Gateway ── authentik embedded outpost (login) ──────────────────▶ server :8080
 GitHub ── POST /github (signature; only with a hooks secret) ──────────────▶ server :8082
 ```
@@ -23,7 +25,7 @@ bundles and the run table) and the [owner's commands](#the-owners-commands) on t
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` and `patch.py` (the bundle rules and the [patch of a file](#the-patch-of-a-file), shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `usage.py` (what each task has used, `/api/usage`, below), `commands.py` (the [owner's commands](#the-owners-commands)), `server.py` (the listeners) |
+| `atlas_server/` | the server: `bundle.py` and `patch.py` (the bundle rules and the [patch of a file](#the-patch-of-a-file), shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `usage.py` (what each task has used, `/api/usage`, below), `commands.py` (the [owner's commands](#the-owners-commands)), `push.py` ([his phones](#the-owners-phones) that are told of a question), `server.py` (the listeners) |
 | `atlas_pusher/` | the pusher; not in the image: `pusher.py` (one run), `resident.py` (the one that stays, [Pusher](#pusher)) |
 | `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
 | `measure_site.py` | how long a merge takes from GitHub's delivery to a page that is open ([Tests](#tests)) |
@@ -57,7 +59,8 @@ only with `--hooks-secret-file` ([below](#githubs-events)), and the site takes t
 
 **Pages (8080).** Every request except `GET /api/health` needs the outpost's `X-authentik-username`
 header, else `401`; only the authentik server may reach this port (network policy), so the header
-means a login. `GET` and `HEAD` only, but for `POST /api/commands` ([below](#the-owners-commands)).
+means a login. `GET` and `HEAD` only, but for `POST /api/commands` ([below](#the-owners-commands)) and `POST /api/push`
+([below](#the-owners-phones)).
 
 - The built site from `--site`, with history-routing fallback to `index.html`; a missing `/assets/…`
   file is `404`. A `data/` directory in the site is never served.
@@ -108,9 +111,9 @@ again and again with the seq and the mark it holds, and applies the events itsel
   waiting pages does not change what the database is asked. When the ledger is replaced by another (its
   head goes back, or an event does not follow the last one), the events are read anew; a page notices by
   `reload`, or by an event whose `prev` is not the hash it holds, and loads from the top.
-- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are six:
+- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are seven:
   `status`, the same value as `/api/status`, `github`, `sessions`, with a ledger also `mac`, with the commands' token
-  `commands`, and once the verifier has named a launcher `launcher` (next table). To add
+  `commands`, once the verifier has named a launcher `launcher` (next table), and once it has asked for the [owner's phones](#the-owners-phones) `push`, a text that is another one whenever something of them has changed. To add
   one, call `hub.publish("<name>", value)` (JSON) once at the start and again whenever the value may have
   changed, as `make_servers` does for `status`; a value equal to the current one wakes nobody, and the
   endpoint does not change. `mark` is opaque: it belongs to one start of the server, and an unknown one
@@ -166,7 +169,7 @@ On SIGTERM the waiting pages get their empty answer at once, before the ledger c
 **Upload (8081).** `PUT /api/bundle` with `Authorization: Bearer <token>` (constant-time
 comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`. The other paths of
 this port are the [ledger's](#ledger), those of the [run table](#githubs-events), `/api/sessions` and `/api/usage/report` (below) and
-`/api/commands/next` ([the owner's commands](#the-owners-commands)); any other is `404`.
+`/api/commands/next` ([the owner's commands](#the-owners-commands)) and `/api/push/next` ([his phones](#the-owners-phones)); any other is `404`.
 Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `previous`
 (id, the SHA-256 of the manifest, upload time, generator, koine head, repository heads, sizes; `compressedBytes` is what the
 files take as the volume keeps them for the pages), `seq` (the number of the last switch), `patch` (`{"every": 0}`: the server
@@ -443,7 +446,7 @@ python3 -m atlas_server serve … \
   --commands-token-file /run/secrets/atlas/commands-token --site-origins https://one.example,https://two.example
 ```
 
-- `--commands-token-file`: the verifier's token, which opens `/api/commands/next` and nothing else. Without it there is neither
+- `--commands-token-file`: the verifier's token, which opens `/api/commands/next`, `/api/push/next` and nothing else. Without it there is neither
   path nor topic. At least 32 characters, and none of the other tokens nor the hooks secret, else the server does not start.
 - `--site-origins`: the origins under which the site is opened, exactly as a browser names them. Needed with the token.
 
@@ -503,6 +506,31 @@ last 100 that have a result, and by a count of their own the last 200 notices, o
 (`unusable`) until a person has looked, and all else goes on. To go on without it, move it away and restart the server.
 A lost file loses no answer: the page keeps what was signed until it sees the result, and sends it again. The record of
 what was commanded is the verifier's audit log and the ledger, not this file.
+
+### The owner's phones
+
+Which phones are told that there is a question for the owner (`atlas_server/push.py`; [../README.md](../README.md#telling-the-owners-phones)). The
+verifier sends; the server keeps the phones and says which questions have no answer. It is there with the commands, and needs no option of its own.
+
+**Pages (8080), `/api/push`**, behind the login. Turning a phone on is not signed: whoever is logged in sees here all that a notification says, and more.
+
+| Request | Answer |
+|---|---|
+| `GET` | `200`: `{"key", "phones"}`: the verifier's public key, which a phone needs, or `null` while none has asked for 90 seconds; and each phone as `{"id", "service", "origin", "opened", "seen", "testing"?, "sent"?, "failed"?, "state"?}`, the last three as the verifier said, and `origin` the address of the site at which it was turned on. Neither the address of a phone nor its two keys are given back |
+| `POST {"phone": {"endpoint", "p256dh", "auth"}, "instead"?}` | `200`: the same, and `id`, the number this phone has from now on. The same address is the same phone, but where nothing was sent to it any more (`state`): then it begins anew. `instead`: the number that it had, under another address |
+| `POST {"seen": id, "endpoint"}`, `{"test": id}`, `{"remove": id}` | `200`: the same; `id` is `null` when there is no such phone. It is still there; it wants a test; it is taken away |
+| an address that is not of Apple's, Google's or Mozilla's push service, or a body that is none of these | `400` |
+| another `Origin`, a body over 8 KiB, not `application/json` | `403`, `413`, `415`, as for a command |
+| ten phones are here | `409` |
+| the ledger cannot be read: a phone is told of what comes after the event that was the last when it was turned on | `503` |
+| the disk is full | `507` |
+
+**Upload (8081), `POST /api/push/next`**, with the commands' token. The body is `{"key", "mark", "wait", "phones", "tested"}`: the public key, the mark of the last answer, how many seconds it would wait (0 to 60), how each phone stands
+(`{"id", "sent"?, "failed"?, "state"?}`), and the tests that were sent. The answer is `{"mark", "phones", "questions"}`, at once when it is not what that mark stands for, else when it is or the time is over. A question is
+`{"seq", "at", "project", "task"?, "own"}`: the event that registered it first and its time, and whether the task's own session did. **Neither its text, nor an option, nor the number of the decision goes out here.** While the ledger cannot be read it is a `503`, after what was said of the phones was taken in.
+
+The phones are a table of `commands.sqlite3` (`phones`), which an older image does not look at and leaves as it is. How each stands is in memory alone, and comes again with the verifier's next request. With that file lost the phones are: each says
+then that it has to be turned on again. No address and no key of a phone is in a log.
 
 ## Image
 
@@ -917,12 +945,12 @@ run has left, so that the window comes while somebody is there: it needs no Node
 stopped. With 1 and 3 it says what is still there, which the next probe, the test or `--remove` takes away. The test itself does not
 probe; whatever macOS leaves unanswered then, it gives up after 60 seconds.
 
-**What is where.** `/Library/casxi-verifier`, root's, 0755, on the system's disk, holds `lib/verifier.mjs` and `etc/config.json`,
+**What is where.** `/Library/casxi-verifier`, root's, 0755, on the system's disk, holds `lib/verifier.mjs` and `etc/config.json`, and `etc/push.json` where the [owner's phones](#the-owners-phones) are told (item 35),
 which are root's, and `state/`, `secrets/` (the commands' token) and `log/`, which are the verifier's user's, 0700. The job is
 `casxi.verifier`, from `launchd/verifier.plist`. Every directory above is root's and nobody else's to write, else the installer
 stops. It also refuses a Node, a bundle or a token's file that another than root could change, and a Node that loads libraries from elsewhere than
 the system; what it runs and copies is the file it looked at, by its real path. Run again, it replaces the program, the config
-and the job, and keeps `state/`; without `--token-file` the token
+and the job, and keeps `state/` and `etc/push.json`; without `--token-file` the token
 stays too. An older bundle goes back the same way. `--remove` leaves `state/` where it is once a passkey was registered or a
 command signed.
 
@@ -2083,7 +2111,47 @@ agent through the same client, with the same check and the same `--agent-user`
    is not it, keep a copy and take the file away, as with `notices.json` in item 33. It starts with an empty account then: an answer that had been given to the launcher before is `unknown` and not sent, one that had not is said to be to a question of no session of the launcher's, and the sessions have to look in the ledger for both. The
    numbers that stayed empty are in the copy.
 
-35. **Sessions in the Antigravity App** (koine/0.4/A02/T04; [what they can and cannot do](../README.md#sessions-in-the-antigravity-app)), after item 34. Nothing changes by the merge. Four things of one and the same commit, in this order, each as in item 32, and the config when all four are there:
+35. **The owner's phones are told of a question** (koine/0.4/A02/T03, its second batch), with item 34 or after it. Nothing changes by the merge, and nothing by the two programs as long as there is no `push.json`. Of the steps, 1 and 2 go with the image, 3 and 4 into the one command with which the verifier is installed:
+
+   | | Step | Until the next |
+   |---|---|---|
+   | 1 | Before the image: three things in front of the site. One more route on the internal name only, type Exact, `POST /api/push/next` to port 8081, as that of `/api/commands/next` (item 27, step 1; its request timeout is over 60 seconds). Where only `POST /api/commands` is let through on the public name, `POST /api/push` as well, behind the login. And the login proxy lets `/push-worker.js` through without a login, as `/manifest.webmanifest`: a browser looks for a newer one whenever it likes | Nothing is new |
+   | 2 | The image | The page is as it was: no verifier has asked for phones |
+   | 3 | The verifier, as in item 34 | The same: it has no `push.json` |
+   | 4 | The key and `push.json` (below), and the verifier started once more | 命令 has 手机通知, and the log no line that begins with `push:` |
+   | 5 | The owner turns it on, on his phone (below) | |
+
+   Step 4, as root, `<user>` being the verifier's system user. The key is made in `/Library/casxi-verifier/state/push-key.json`, which is that user's alone; what is printed is the public half, which nobody has to note. Where there is one already it stays. `push.json` has two keys, both seconds and neither needed: `task` (10), how long a question of
+   a task's own session is left without an answer, and `others` (600), the same for any other.
+
+   ```sh
+   cd /    # node does not start in a directory that <user> cannot read
+   sudo -u <user> <node> /Library/casxi-verifier/lib/verifier.mjs --config /Library/casxi-verifier/etc/config.json push-key
+   printf '{"task": 10, "others": 600}\n' > /Library/casxi-verifier/etc/push.json
+   chmod 0644 /Library/casxi-verifier/etc/push.json
+   launchctl kickstart -k system/casxi.verifier
+   ```
+
+   Both files are read when the verifier starts, and at no other time.
+
+   **Step 5, on an iPhone** with iOS 16.4 or later (from 18.4 on the system shows a notification by itself): open the site in Safari, 分享, 添加到主屏幕. Open it from there and log in, for it has a login of its own. On 命令, under 手机通知, press 打开通知 and allow it. The line says `这台手机的通知：开着`. Open `登记了 1 台` and press 发一条测试: `atlas` / `测试通知`
+   comes within seconds, and opens 待你决定. That the page says `通知已经发给 1 台` without one on the phone is for the phone's settings, 通知, atlas.
+
+   **To see that it is right**, from the Mac: with the commands' token as in item 27 the route answers `400` to an empty `{}`, without a token `401`, and the worker is there without a login:
+
+   ```sh
+   curl -sS -o /dev/null -w '%{http_code}\n' -X POST -d '{}' https://<internal name>/api/push/next      # 401
+   curl -sS -o /dev/null -w '%{http_code}\n' https://<each name>/push-worker.js                         # 200
+   ```
+
+   **With one of them older** every command and every answer goes as ever. An older image: the verifier logs once that `the site knows nothing of them`, asks again every 5 minutes, and sends nothing. An older verifier: nobody asks for phones, and the page has no 手机通知. An older launcher, or none: the phones are told all the same.
+
+   **Back**: take `push.json` away and start the verifier once more, and no phone is told; the page keeps 手机通知 until the site's server starts anew, and says that the verifier does not ask. Or install the older one of each, in any order: neither reads the key, `pushes.json`, `push.json` or the table of the phones, and all four stay. Once the newer ones are back it goes on: a
+   question that was sent is not sent again, and of one that came in between and has no answer the phones are told if it is less than a day old.
+
+   **Another key** (`push-key --replace`, then the same start) only where the old one is known to somebody: the push services refuse every phone then, and each has to be turned on again.
+
+36. **Sessions in the Antigravity App** (koine/0.4/A02/T04; [what they can and cannot do](../README.md#sessions-in-the-antigravity-app)), after item 35. Nothing changes by the merge. Four things of one and the same commit, in this order, each as in item 32, and the config when all four are there:
 
    | | Step | Until the next |
    |---|---|---|

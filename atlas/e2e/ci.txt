@@ -105,5 +105,8 @@ task.spec.ts › edge cases render without errors
 task.spec.ts › milestone, criterion and checkpoint pages link back to tasks
 task.spec.ts › as of a past day the task and milestone pages show that day
 
-# Not run by CI: none. A case the fixture bundle cannot carry is named here, `#   <file> › <title>`, under the task that
-# rebuilds its page and puts one in its place.
+# Not in this list. A case the fixture bundle cannot carry is named here, `#   <file> › <title>`, under the task that
+# rebuilds its page and puts one in its place: there is none now. These want a browser that shows notifications, which the
+# shards do not install; the workflow's job `whole` names the file and runs them:
+#   push.spec.ts › koine/0.4/A02/T03, case 52: a phone turns its notifications on, and what is sent is shown there, without the login and with nothing of the site, and opens 待你决定
+#   push.spec.ts › koine/0.4/A02/T03, case 53: what a phone lacks, and that it is told no more, has a sentence each, and no button that does nothing

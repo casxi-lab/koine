@@ -5329,7 +5329,7 @@ Its tools are atlas's:
 npm ci && cd verifier && npm ci --ignore-scripts
 npm run typecheck && npm test
 cd .. && npm run -s verifier:bundle -- <out.mjs>   # one file, run with Node 24 and nothing else
-node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | recover | start
+node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | recover | push-key [--replace] | start
 ```
 
 - `verifier.ts` judges what the server hands on (`receive`), goes on with what waits for the ledger
@@ -5369,6 +5369,7 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
   not, or has one void whose passkey is not revoked here) until a person has looked and started it again; `recovering` until
   `recover` was run to its end; `clock` until the clock is right again.
 - `answers-out.ts` keeps `answers.jsonl`: what was asked, and how far each answer is on its [way to the session](#questions-of-a-session-to-the-owner) that has asked it. No command waits for that file, and a damaged line in it is passed over.
+- `pushes.ts` tells the owner's phones that there is a question for him, by a loop of its own, and `push.ts` sends one notification ([below](#telling-the-owners-phones)).
 - `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the local
   commands. `keys.json` is read again at every command, so a revocation counts without a restart. A key whose registration
   was lost is there by its name alone, revoked: the ledger has that name, and the next key takes the one after.
@@ -5646,6 +5647,39 @@ the passkey was revoked since. Neither changes the exit status; a session that a
 **`wait` is for a session that the site has not opened** (design rows 70 and 71), for no answer is put into that one. It runs in the background, asks every five seconds whether the owner has signed an answer to this decision, and ends with 0 and the answer once he has, or at once where he had; with 4 when the
 time is over, 25 minutes if none is said, and it may be started again; with 2 where the verifier did not say it at the end. While the verifier is away it goes on asking. It writes nothing. What he says in the conversation it does not see: the session that has it written down ends the command itself.
 
+### Telling the owner's phones
+
+When there is a new question, the verifier sends a notification to the phones on which the owner has turned that on (koine/0.4/A02/T03, design rows 50 to 69). It says the project, the task and `有一道题`, and opens 待你决定; neither the question, an option nor the number of the decision is in it, in a log or in the
+account, for a notification passes through Apple's, Google's or Mozilla's service and lies on a locked screen. Nothing of it is there without `push.json` beside the verifier's config ([deployment items](deploy/README.md#deployment-items), item 35).
+
+- **Who does what.** The browser of a phone registers with its maker's push service and gives the site an address and two keys. The site keeps them (`deploy/atlas_server/push.py`, [The owner's phones](deploy/README.md#the-owners-phones)) and says which questions have no answer. The verifier alone has the key by which the push
+  services know who sends, seals each message for its phone (RFC 8291) and sends it (RFC 8292): `verifier/push.ts`, with what Node has and no package. It goes to those three services and nowhere else, which is looked at once more there, follows no redirect, reads no more of an answer than its status, and gives up after 10 seconds.
+- **When.** A question that the session of a task has asked is told once the last one of that task is 10 seconds old and there is no answer, those asked together as one (`有 3 道题`). One that another session has registered is told after 10 minutes, for that session asks in the conversation too. `push.json` can say other times: `{"task": 10, "others": 600}`, in
+  seconds. A correction is no new question. A phone is told of what was registered after it was turned on, and of nothing that is older than a day.
+- **Each once.** `pushes.json` in the verifier's directory has for each phone how far it is with each question, by the number of the event that registered it. That one is being sent is written there before there is a connection, and a verifier that was stopped just then does not send it again: the question stands on 待你决定 all the same. After a `429` or a
+  `5xx`, and where the handshake was not done, so that nothing was written out yet, it is sent again: when the service says or after 30 seconds and then twice as long each time, five times in all, also by a verifier that was started again meanwhile. Later than that, no answer is the end of it. A clock that was more than a day ahead and is put
+  right can have one ring once more.
+- **It is apart from the commands**: another request to the site, `POST /api/push/next`, and another loop (`verifier/pushes.ts`). Whatever goes wrong in it is a line in the log, and no command or answer waits for it. A verifier without a launcher tells the phones as well.
+- **On the page** 命令, under 手机通知, is one line while all is well. Where this phone lacks something it says what: the site has to be opened from the home screen (iOS), the browser has no push, or notifications are not allowed. `src/board/phones.ts` has the words, `src/views/commands/phone.ts` what is asked of the browser. Each time the site is opened the phone
+  says that it is still there (`上次确认`). One that has the site open at both its addresses is two phones, and rings twice; the line of each says from which it was opened.
+- **`public/push-worker.js`** shows a notification and opens the site at it, where the browser does not do that by itself, as iOS does from 18.4 on. It fetches nothing and keeps nothing, so a notification is shown when the login is over as well.
+
+**When no phone rings**, look at the page first. `通知已经发给 n 台` says that the push service took it, which is not that the phone showed it: look whether notifications are on for the site in the phone's settings. `这台要重新打开通知`: press the button, on that phone. `通知停了：推送的钥匙不对`: every service refuses the key with `403`, as Google does after another one was made; each phone is
+turned on once more. Mozilla's documentation has `401` for that, and of Apple nothing was found: then the list has `通知没有发成：推送服务答 401`, and the phone's own page still `这台要重新打开通知`. `Mac 上的验签器没有来问`, or no 手机通知 at all: the verifier's log has the reason, in lines that begin with `push:`:
+
+| In the log | |
+|---|---|
+| nothing | There is no `push.json` beside the config |
+| `no phone is told: there is no key yet (push-key)`, `… push.json is not …`, `… pushes.json is not …` | It tells none until it is started again with that put right. A `pushes.json` that cannot be read is left as it is: taken away, what it had sent is sent again where the question is less than a day old and has no answer |
+| `no questions from the site: the site knows nothing of them` | The site is an older one. It asks again every 5 minutes |
+| `no questions from the site: …` | Anything else with the site, as `it answers 401` or a network's error |
+| `left out of what the site gives: …` | A question, its task or a phone is not as it should be. That one alone is left out, and of a question whose task is none of its project the project is told |
+| `the account cannot be written: …` | As when the disk is full. Nothing more is sent until it can be |
+| `phone 1 (web.push.apple.com): 201` | One went to the first phone of the list. After `no-answer` comes the reason |
+
+Tests, by the numbers of `progress/data/koine-0.4/a02-t03-cases.tsv`: `verifier/tests/push.test.ts` has one push, with the examples of the two standards, `verifier/tests/pushes.test.ts` the loop, `verifier/tests/whole.test.ts` the way from a session's question to the push service, `deploy/tests/test_push.py` the site, `tests/site/phones.test.ts` the words, `tests/site/phone.test.ts` what a browser keeps, and
+`e2e/push.spec.ts` the page and the notification itself. That last needs the whole Chromium (`npx playwright install chromium`) and what `e2e/whole.spec.ts` needs. Whether an iPhone shows one is tried by hand.
+
 ## The launcher
 
 What the owner has signed is carried out in Claude Code sessions on the Mac, and the launcher opens, stops, resumes and restarts them and
@@ -5783,7 +5817,7 @@ command's digest, and words by the number of the command in the steps of the ses
 
 - **A session that was opened by hand, or by `agy-session`, in an account that is not signed in is not seen**: the App tells of the one that is signed in and no other. So a task that has one there can be started a second time. The launcher knows its own in every account.
 - **The signed text comes in as a user's words** (OD-D730), for the App has no mark for words that are not. A fixed paragraph before it says what it is: a command that was signed on the site and put in by a program, and no leave to merge, to delete or to do anything else that he is to be asked about.
-  That is text. Whether a session keeps to it is the session's doing, and was tried with one model alone ([deploy/README.md](deploy/README.md#deployment-items), item 35).
+  That is text. Whether a session keeps to it is the session's doing, and was tried with one model alone ([deploy/README.md](deploy/README.md#deployment-items), item 36).
 - **Nothing proves to a session that it is genuine.** Another program of the same user can ask the App as the launcher does, and write the same paragraph. ADR-0072, decision 11, says that against such a program nothing is done.
 - Whether a stop also stops the swarm that the session has sent out was not tried. The site says so where he signs it.
 - All of it rests on calls that are documented nowhere, as the App 2.43.1 answers them. **After an update of the App look first** (the same item). An answer of another shape is one that cannot be read.

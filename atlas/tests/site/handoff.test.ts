@@ -143,6 +143,13 @@ describe('the overview', () => {
     const WAS = '照现在的做法交接。调度程序现在没有答话，会话的情况是它之前报的。', l = live([gone], [app], { answers: false, since: iso(-72), leads: [lead({ session: '0a000009', stage: 'kalyx/0.3', context: 85 })] });
     expect(handoffs(l)[0].items.map(i => [i.text.slice(0, 9), i.text.endsWith(WAS)])).toEqual([['kalyx 0.3', true], ['koine 0.4', false]]);
   });
+  it('says so, too, where the verifier does not ask any more, by whose last report the launcher still answers', () => {
+    const SILENT = { commands: { open: false, why: 'silent', last: iso(-1), waiting: 0, recent: [] } }, leads = [lead({ session: '0a000009', stage: 'kalyx/0.3', context: 85 })];
+    const said = (launcher: Partial<LauncherTopic>, more: object) => handoffs(live([gone], [app], launcher, more))[0].items.map(i => /。([^。]*，会话的情况是它之前报的。)?$/.exec(i.text)?.[1]);
+    expect(said({ leads }, SILENT)).toEqual(['Mac 没有来取命令，会话的情况是它之前报的。', undefined]);
+    expect(said({ leads, answers: false, since: iso(-72) }, SILENT)).toEqual(['Mac 没有来取命令，会话的情况是它之前报的。', undefined]);
+    for (const commands of [{ open: true, waiting: 0, recent: [] }, { open: false, why: 'halted', halt: 'x', waiting: 0, recent: [] }, { open: false, why: 'no-key', waiting: 0, recent: [] }]) expect(said({ leads }, { commands })).toEqual([undefined, undefined]);
+  });
   it('asks for what it takes to say so only where there is something to work out, and says until then that it was not', () => {
     const UNSAID = '还没有算出项目会话要不要交接', without = (l: BoardLive) => {
       const { asks, unseen, alerts } = of(l, false);

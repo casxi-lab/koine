@@ -133,12 +133,27 @@ export function recordIs(account: string, id: string): 'there' | 'gone' | 'unrea
   }
   return unread || dirs.length === 0 ? 'unread' : 'gone';
 }
+/**
+ * Every record in the account of a session with this id, or of each whose id begins so, and how long it is: a session has one for each workspace that it was gone on with in.
+ * None, where not all of them can be seen; where nobody has opened anything in the account yet, there are none.
+ */
+export function recordsOf(account: string, name: string): { id: string; size: number }[] | undefined {
+  const projects = path.join(account, 'projects');
+  try {
+    if (!statSync(account).isDirectory()) return undefined;
+    if (!statSync(projects, { throwIfNoEntry: false })) return [];
+    return readdirSync(projects, { withFileTypes: true }).filter(d => !d.isFile()).flatMap(({ name: d }) => readdirSync(path.join(projects, d)).filter(f => f.startsWith(name) && f.endsWith('.jsonl')).map(f => ({ id: f.slice(0, -'.jsonl'.length), size: statSync(path.join(projects, d, f)).size })));
+  } catch {
+    return undefined;
+  }
+}
 export const sizeOf = (file: string | undefined): number => (file === undefined ? 0 : (statSync(file, { throwIfNoEntry: false })?.size ?? 0));
 
 /**
  * How a message came into the session, the time that it was sent as `seq`: as a turn of its own, or into another one that was going on (`merged`). `at`: when, in milliseconds.
  * `ended`: when it was seen that the turn that it came into is over, by the clock that `readOn` was given. `begun`, of a turn of its own: whether the session has said or done
  * something in it. Claude Code writes a line for it where it did not, for an error of the API or when the conversation is opened again after one that was broken off: `false`.
+ * So it is where other words come later than with it and the session had no line until then: that turn was broken off, and what the session says from there on is of theirs.
  *
  * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. A session may do it there all the same, or
  * not: both were seen, and neither is to be counted on. The system prompt (prompts.ts) is not to teach them to do it: what is within such words anybody can write who gets a text
@@ -156,6 +171,8 @@ export interface Arrival {
 const isItsOwn = (l: Record<string, unknown>): boolean => l.type === 'assistant' && l.isApiErrorMessage !== true && !(isObj(l.message) && l.message.model === '<synthetic>');
 /** How long words without an answer are taken to begin a turn. */
 const BEGIN_MS = 60_000;
+/** Words that waited together are put into one turn, and their lines are some milliseconds apart: 27 at most, in the 8 pairs that real records had on 2027-01-01. */
+const TOGETHER_MS = 1000;
 /** Of the message of a number: how far the record was read for it, each time that it came, in order, and what the record has since a turn ended last: an answer, or since when words that may get one. */
 export interface Seen {
   read: number;
@@ -192,6 +209,7 @@ export function readOn(file: string, number: string, seen: Seen, clock: number, 
     if (!l || l.isSidechain === true) continue;
     const came = arrivalIn(l, number);
     if (came && !arrivals.some(a => a.seq === came.seq)) arrivals.push(came);
+    if (own && l.type === 'user' && isObj(l.origin) && came?.seq !== own.seq && !(Math.abs(Date.parse(String(l.timestamp)) - own.at) < TOGETHER_MS)) own.begun = false;
     if (own && l.type === 'assistant') own.begun = isItsOwn(l);
     if (isItsOwn(l)) seen.next = 'answered';
     else if (l.type === 'user' && seen.next !== 'answered') seen.next = clock;

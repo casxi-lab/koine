@@ -14,7 +14,7 @@
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
 import type { ReadPeer } from '../ledger/agent/socket.ts';
-import { type AnswersAnswer, type AppReport, type AppSession, type Became, type DoAnswer, type Given, type LeadReport, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
+import { type AnswersAnswer, type AppReport, type AppSession, type Became, type DoAnswer, type Given, type LeadReport, LEADS, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
 import { ABOUT, TASK } from '../launcher/wire.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { NOTICE, REPLY, unfit } from '../shared/session-text.ts';
@@ -42,7 +42,7 @@ export const TAKEN = {
   WORD: /^[a-z][a-z-]{0,31}$/, DETAIL: /^[a-z0-9][a-z0-9.-]{0,31}$/, MODEL: /^[!-~]{1,64}$/, SESSION: /^[0-9a-f]{8}$/, TASK, STAGE: /^[a-z][a-z0-9-]{0,31}\/[0-9]{1,3}\.[0-9]{1,3}$/,
   PROGRAM, SWAP: new Set<unknown>(['tight', 'very-tight', 'unread', null] satisfies Memory['swap'][]), PROGRAMS: 10, MOST: 1e7,
   STATUSES: new Set<unknown>(['stopped', 'lost', 'opening', 'idle', 'shell', 'busy', 'waiting', 'unread', 'other'] satisfies SessionReport['status'][]),
-  SESSIONS: 50,
+  SESSIONS: 50, LEADS,
   NUMBER: /^cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/, REPLY, TALK: 10,
   NOTICE_NUMBER: /^notice-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/, ABOUT, NOTICE, NOTICES: 5, NOTICE_STATES: new Set<unknown>(['waiting', 'sending', 'delivered', 'unknown', 'left'] satisfies NoticeReport['state'][]),
   ENTRIES: new Set<unknown>(['writing', 'stored', 'queued', 'unknown', 'refused', 'failed'] satisfies ('writing' | Written['is'])[]), REASON: 200, SUBJECT: 80, REJECTED: 5,
@@ -87,14 +87,17 @@ const isAccount = (v: unknown): boolean => Number.isInteger(v) && (v as number) 
 const isTime = (v: unknown): v is string => typeof v === 'string' && validDateTime(v);
 const isPercent = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100;
 const isCount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= TAKEN.MOST;
-/** The sessions that lead a stage, each as it was said, without what is no part of it; where a part is not of its form, that session is left out, and the others get there. */
+/** The sessions that lead a stage, in the order of the launcher's, each as it was said, without what is no part of it; where a part is not of its form, that session is left out, and the others get there. */
 const leadsOf = (v: unknown[]): LeadReport[] => v.flatMap((l): LeadReport[] => {
   const isTuning = (x: unknown) => isObj(x) && Object.entries(tuningOf(x)).every(([k, is]) => is === x[k]), isSession = (x: unknown) => isObj(x) && fits(TAKEN.SESSION, x.session) && isAccount(x.account);
   if (!isObj(l) || !isSession(l) || !fits(TAKEN.STAGE, l.stage) || !TAKEN.STATUSES.has(l.status) || !isTuning(l.asked) || !isTuning(l.actual)) return [];
-  const { session, stage, account, status, context, handed } = l as unknown as LeadReport;
-  if ((context !== undefined && !isPercent(context)) || (handed !== undefined && !isSession(handed))) return [];
-  return [{ session, stage, account, status, ...(context !== undefined && { context }), asked: tuningOf(l.asked), actual: tuningOf(l.actual), ...(handed && { handed: { session: handed.session, account: handed.account } }) }];
-}).slice(0, TAKEN.SESSIONS);
+  const { session, stage, account, status, context, from, handed, note } = l as unknown as LeadReport;
+  if ((context !== undefined && !isPercent(context)) || (handed !== undefined && (!isSession(handed) || (handed.at !== undefined && !isTime(handed.at)))) || (from !== undefined && !fits(TAKEN.SESSION, from)) || ![undefined, 'whole', 'partial'].includes(note)) return [];
+  return [{
+    session, stage, account, status, ...(context !== undefined && { context }), asked: tuningOf(l.asked), actual: tuningOf(l.actual), ...(from !== undefined && { from }),
+    ...(handed && { handed: { session: handed.session, account: handed.account, ...(handed.at !== undefined && { at: handed.at }) } }), ...(note && { note }),
+  }];
+}).slice(0, TAKEN.LEADS);
 /** How the seats and the memory are, as the site may have them; what is not of that form is not said. */
 function seatsOf(v: unknown): SyncAnswer['seats'] | undefined {
   const isPair = (x: unknown) => Array.isArray(x) && x.length === 2 && x.every(isCount);
@@ -211,7 +214,8 @@ export class LauncherSocket implements Launcher {
     const a = await this.ask<DoAnswer | Refusal>({ op: 'do', ...r }, DO_MS);
     const became = a.ok ? becameOf(a) : undefined, peer = notTaken(a);
     if (became) return { ok: true, ...became };
-    if (!a.ok && (a.code === 'late' || (a.code === 'wait' && fits(TAKEN.WORD, a.why)))) return a;
+    if (!a.ok && a.code === 'late') return a;
+    if (!a.ok && a.code === 'wait' && fits(TAKEN.WORD, a.why)) return { ok: false, code: 'wait', why: a.why, ...(fits(TAKEN.DETAIL, a.detail) && { detail: a.detail }) };
     if (!a.ok && FAULTS.has(a.code)) return { ok: false, code: 'bad-request', reason: String((a as Refusal).reason) };
     if (peer === undefined) return this.none('its answer is not one to do');
     // As one that came too late: it has not taken it, and is asked again.

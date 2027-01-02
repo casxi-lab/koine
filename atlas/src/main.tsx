@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { atlasResource, startLive } from './data';
+import { readStorage } from './lib/storage';
 import { initTheme } from './lib/theme';
 import { injectTokens } from './lib/tokens';
 import './index.css';
@@ -14,6 +15,8 @@ initTheme();
 void atlasResource.load().catch(() => {});
 // Then follow what is new since (src/data/live.ts).
 startLive();
+// A phone that is told of questions says that it is still there (views/commands/phone.ts, which alone needs the name of the cell besides).
+if (readStorage('atlas:phone')) void import('./views/commands/phone').then(p => p.confirm()).catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

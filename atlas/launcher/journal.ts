@@ -105,8 +105,12 @@ export class Journal {
     this.apply(text, first);
   }
 
+  /** What has to keep up with each line, whoever writes it (leads.ts). */
+  onLine?: () => void;
+
   write(line: Line): void {
     this.put(line, false);
+    this.onLine?.();
   }
 
   /** How far it is written: for the roster to say what it goes with. */

@@ -22,13 +22,17 @@
 // that is under way too. A stop that the App could not be told comes back, waits for that, and is tried again until it is five minutes old. A step waits here for all
 // that is in its way there, for in the App it could not be taken back. What ended without being done is named in the words of the next step as not counting any more: so the
 // launcher is told of each that the ledger has all the same before it gets one.
+//
+// A handing over (koine/0.4/A03/T01) names a stage and the session that leads it. The launcher carries that out, unlike all else that is signed about a whole stage, and the ledger has no
+// part in it. It goes as a message does, and until it is a day old; where the stage is being handed over already, or its session is one of the app that is still open, or has left no note, the
+// launcher says so, and is asked again every half a minute.
 
 import type { TaskNow } from '../ledger/agent/agent.ts';
 import { TASKS } from '../ledger/agent/clock.ts';
 import type { Place } from '../launcher/journal.ts';
-import { type AppSession, type Away, type Became, FRESH_MS, getsOld, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
+import { type AppSession, type Away, type Became, DAY_MS, FRESH_MS, getsOld, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
-import { ANTIGRAVITY, APP_STEPS, isAway, type Ended, type Stage, STAGES, type Waits } from '../shared/command/stages.ts';
+import { ANTIGRAVITY, APP_STEPS, isAway, isHanding, type Ended, type Stage, STAGES, type Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
 import { type Heard, type Launcher, TAKE_MS, TAKEN } from './launcher.ts';
 import { CARRIED, type Entry, IN_LEDGER, type Kept, type State } from './state.ts';
@@ -153,7 +157,7 @@ export class Carrier {
   /** The same of the notices, each with the last change of it that the site has. */
   private hasNotices: [number: string, rev: number][] = [];
   private readonly waits = new Map<string, Wait>();
-  /** The last wait of each for the App, which goes on while that is tried again. */
+  /** The last wait of each for the App, or for a handing over, which goes on while that is tried again. */
   private readonly tried = new Map<string, Wait>();
   /** Of a step that the launcher has given back for the App: why, when that was last, and how often without that it told of the App itself what was in the way. */
   private readonly returned = new Map<string, Held & { at: number; times: number }>();
@@ -319,18 +323,19 @@ export class Carrier {
     const c = commandOf(e);
     if (!c) return this.end(t, e, 'malformed');
     const signed = Date.parse(c.at);
-    if (c.target.stage !== undefined) return this.set(t, e, { at: 'relayed' });
+    if (c.target.stage !== undefined && c.kind !== 'handoff') return this.set(t, e, { at: 'relayed' });
     // Before the first launcher, or the config named none meanwhile: the owner was shown then that it is his to hand on.
     if (!e.carried || (c.kind === 'advance' && signed < s.launcher! + SLACK_MS)) return this.end(t, e, 'before-launcher', e.carried === false ? 'removed' : undefined);
     if (c.kind === 'advance' && c.body.action === 'start') return this.end(t, e, 'no-account');
-    const waits = this.waits.get(e.digest), isTried = c.kind !== 'advance' && isAway(waits?.reason);
+    if (c.kind === 'handoff' && this.o.now() - signed > DAY_MS) return this.end(t, e, 'too-old');
+    const waits = this.waits.get(e.digest), again = c.kind !== 'advance' && isAway(waits?.reason) ? AGAIN_MS : isHanding(waits?.reason) ? LOOK_MS : 0;
     if (getsOld(c.kind) && this.o.now() - signed > FRESH_MS) {
       const why = !this.sync || waits?.reason === 'launcher' ? 'no-launcher' : isAway(waits?.reason) ? waits.reason : 'too-late';
       return this.end(t, e, why, isAway(why) ? waits!.detail : undefined);
     }
     if (s.withdrawalWaits(e.digest)) return;
     if (!this.sync) return this.wait(e, 'launcher');
-    if (isTried && this.o.clock() - waits!.at < AGAIN_MS) return;
+    if (waits && this.o.clock() - waits.at < again) return;
     if (this.misfits.get(e.digest) === this.sync.process) return this.wait(e, 'launcher-old');
 
     const held = this.heldUp(s, e, c) ?? (c.kind === 'dispatch' && !this.isTold() ? { reason: 'ledger' } satisfies Held : undefined);
@@ -355,7 +360,7 @@ export class Carrier {
 
   /** Why its session cannot take it now, by what the launcher said in this round: so nothing is handed over only to come back. */
   private heldUp(s: State, e: Entry, c: Command): Held | undefined {
-    const { sessions, paused, antigravity } = this.sync!, when = WHEN[c.kind], { task } = c.target;
+    const { sessions, paused, antigravity, leads = [] } = this.sync!, when = WHEN[c.kind], { task } = c.target;
     if (when === 'process') return undefined;
     const inApp = this.inApp(c);
     if (inApp && c.kind === 'advance') {
@@ -367,7 +372,7 @@ export class Carrier {
       if (inApp.status === 'unread') return { reason: 'app-unread' };
       return !['unsure', 'lost', 'idle', 'shell'].includes(inApp.status) || this.othersFor(s, e, inApp) ? BUSY : undefined;
     }
-    const session = sessions.find(x => (task === undefined ? x.session === c.target.session : x.task === task));
+    const session = task === undefined ? [...sessions, ...leads].find(x => x.session === c.target.session) : sessions.find(x => x.task === task);
     // The numbers of its accounts are not those of Claude Code: what is in its way there only the launcher can say.
     if (c.kind === 'dispatch' && c.body.workspace === ANTIGRAVITY && antigravity) return paused.includes(task!) ? PAUSED : undefined;
     if (when === 'now' || (when === 'soon' && this.waiter !== this.sync!.process)) return session?.status === 'other' ? BUSY : undefined;
@@ -378,8 +383,9 @@ export class Carrier {
   }
   private inApp = (c: Command): AppSession | undefined => this.sync!.antigravity?.sessions.find(x => x.task === c.target.task);
   /** Whether another command is under way for a session, and its turn is not over. */
-  private othersFor(s: State, e: Entry, { task, session }: { task: string; session: string }): boolean {
-    return [...s.entries.values()].filter(o => o !== e && isOpen(o) && !o.stage!.over).map(o => commandOf(o)?.target).some(o => o?.task === task || o?.session === session);
+  private othersFor(s: State, e: Entry, { task, session }: { task?: string; session: string }): boolean {
+    // Two that name no task are not of the same one for that.
+    return [...s.entries.values()].filter(o => o !== e && isOpen(o) && !o.stage!.over).map(o => commandOf(o)?.target).some(o => (task !== undefined && o?.task === task) || o?.session === session);
   }
 
   private async premise(t: Turn, e: Entry, c: Command): Promise<boolean | Waits> {
@@ -410,8 +416,10 @@ export class Carrier {
     }
     if (a.ok) return this.hear(t, e, a, true);
     if (a.code === 'bad-request') this.misfits.set(e.digest, process);
-    if (a.code === 'wait' && a.why !== 'other' && WHEN[e.kind] === 'soon') this.waiter = process;
+    const why = a.code === 'wait' ? a.why : undefined;
+    if (why !== undefined && why !== 'other' && !isHanding(why) && WHEN[e.kind] === 'soon') this.waiter = process;
     this.set(t, e, { at: 'queued' });
+    if (a.code === 'wait' && isHanding(why)) return this.wait(e, why, a.detail);
     this.wait(e, a.code === 'late' ? 'launcher' : a.code === 'bad-request' ? 'launcher-old' : a.why === 'paused' ? 'paused' : 'busy');
   }
 
@@ -470,7 +478,7 @@ export class Carrier {
     if (isIt(this.waits.get(e.digest))) return;
     const w = { reason, ...(detail !== undefined && { detail }), since: isIt(tried) ? tried!.since : this.time(), at: this.o.clock(), taken: false };
     this.waits.set(e.digest, w);
-    if (isAway(reason)) this.tried.set(e.digest, w);
+    if (isAway(reason) || isHanding(reason)) this.tried.set(e.digest, w);
     this.o.log(`${e.number} ${e.kind}: queued ${[reason, detail].filter(Boolean).join(' ')}`);
   }
 }

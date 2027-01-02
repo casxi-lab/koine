@@ -3,13 +3,14 @@
 # 清单，不改本文件；没有收进的用例列在清单末尾的注释里，写明由哪个任务换掉。
 # 清单分 3 份、各一个作业并行（Playwright 的 --shard，照用例的次序均分），墙钟因此与只跑三份文件时相近。清单里有一份文件
 # 在那三份里跳过：whole.spec.ts 要 PostgreSQL、原生模块、验签器与启动器的依赖和建好的站点，由作业 whole 跑，在那里不许跳过
-# （koine/0.4/A02/T01 第 5 批）。汇总作业 e2e-smoke 在三份与 whole 都通过时才通过，名字不变，进队之前看它。
+# （koine/0.4/A02/T01 第 5 批）。push.spec.ts 不在清单里，也由 whole 跑：它要看见通知真的显示，只有完整的 Chromium 会
+# （koine/0.4/A02/T03 第 2 批）。汇总作业 e2e-smoke 在三份与 whole 都通过时才通过，名字不变，进队之前看它。
 # 不是必需检查：规则集只要求作业 check（ADR-0086），本工作流的失败只显示、不挡合并。
 # 触发同 atlas-image.yml：改 atlas/、本文件或 docs/governance/metadata.md（夹具写入程序从它读编号的文法）的
 # PR，与推送到 main 的这类提交。同一 PR 的新推送取消旧 head 的运行；main 上按提交分组、不取消。
 # 数据包：检出中没有 atlas/public/data（不入库），由 atlas/playwright.config.ts 起开发服务器的命令先写夹具
 # （scripts/write-fixture-bundle.ts）、再起 vite：vite 在启动时记下 public/ 中的文件，之后才写的可能答 404。
-# 3 个 worker（runner 4 核，另一核给开发服务器），浏览器只装 chromium 的 headless shell，不缓存。
+# 3 个 worker（runner 4 核，另一核给开发服务器），浏览器三份里只装 chromium 的 headless shell，whole 连完整的 Chromium 一起装，都不缓存。
 # 失败或被取消（如作业超时）时上传 Playwright 的报告与输出目录（含截图），保留 7 天。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: e2e
@@ -145,14 +146,14 @@ jobs:
       - name: 建站点
         run: npx vite build
 
-      - name: 装 Playwright 的 chromium（headless shell）与系统依赖
-        run: npx playwright install --with-deps --only-shell chromium
+      - name: 装 Playwright 的 chromium（完整的与 headless shell）与系统依赖
+        run: npx playwright install --with-deps chromium
 
       # ATLAS_E2E_WHOLE：缺了 PostgreSQL 算不通过，不得跳过。
-      - name: 从头走一遍（两种宽度，一次一个）
+      - name: 从头走一遍，与手机通知（两种宽度，一次一个）
         env:
           ATLAS_E2E_WHOLE: "1"
-        run: npm run e2e -- e2e/whole.spec.ts --workers=1 --reporter=list,html
+        run: npm run e2e -- e2e/whole.spec.ts e2e/push.spec.ts --workers=1 --reporter=list,html
 
       - name: 失败或取消时上传报告与输出
         if: ${{ failure() || cancelled() }}

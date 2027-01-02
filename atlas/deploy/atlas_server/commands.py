@@ -90,6 +90,7 @@ SESSION = re.compile(r"[0-9a-f]{8}")
 SESSION_STATUS = {"stopped", "lost", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
 MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
 SESSIONS = 50
+LEADS = 32  # the sessions that lead a stage
 UNSEEN = {"Cc", "Cf", "Zl", "Zp"}  # Unicode's categories of what is in no name of a program (atlas/launcher/protocol.ts, PROGRAM)
 SWAP = {"tight", "very-tight", "unread", None}
 PROGRAMS = 10
@@ -130,6 +131,9 @@ REPLIES = "CREATE TABLE IF NOT EXISTS replies (number TEXT PRIMARY KEY, text TEX
 # The notices: `body` is all but the text, as JSON.
 NOTICES_TABLE = ("CREATE TABLE IF NOT EXISTS notices (number TEXT PRIMARY KEY, source TEXT NOT NULL, rev INTEGER NOT NULL, "
                  "changed INTEGER NOT NULL, text TEXT NOT NULL, body TEXT NOT NULL)")
+# The phones that are told of a question (push.py), the same again.
+PHONES_TABLE = ("CREATE TABLE IF NOT EXISTS phones (id TEXT PRIMARY KEY, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, "
+                "origin TEXT NOT NULL, after INTEGER NOT NULL, opened TEXT NOT NULL, seen TEXT NOT NULL, test TEXT)")
 CHANGED = "(SELECT coalesce(max(changed), 0) + 1 FROM commands)"
 UNUSABLE = "the commands' file cannot be used"
 SHUT = "no command is taken now"
@@ -272,15 +276,18 @@ def _session(value):
 
 
 def _lead(value):
-    """A session that leads a project's stage (koine/0.4/A03/T01; LeadReport of atlas/launcher/protocol.ts), and the one that has taken over from it (`handed`), if one has."""
+    """A session that leads a project's stage (koine/0.4/A03/T01; LeadReport of atlas/launcher/protocol.ts): the one that it has taken over from
+    (`from`); the one that has taken over from it (`handed`), if one has, and since when; and the note that still counts of one that is stopped,
+    which says all, or may not (`note`)."""
     def session(one):
         return _like(SESSION, one["session"]) and _is_account(one["account"])
 
-    needs = {"session", "stage", "account", "status", "asked", "actual"}
-    return (isinstance(value, dict) and needs <= set(value) <= needs | {"context", "handed"} and session(value) and _like(STAGE, value["stage"])
+    needs, handed = {"session", "stage", "account", "status", "asked", "actual"}, {"session", "account"}
+    return (isinstance(value, dict) and needs <= set(value) <= needs | {"context", "from", "handed", "note"} and session(value) and _like(STAGE, value["stage"])
             and isinstance(value["status"], str) and value["status"] in SESSION_STATUS and _tuning(value["asked"]) and _tuning(value["actual"])
-            and _is_percent(value.get("context", 0))
-            and ("handed" not in value or isinstance(value["handed"], dict) and set(value["handed"]) == {"session", "account"} and session(value["handed"])))
+            and _is_percent(value.get("context", 0)) and _like(SESSION, value.get("from", "00000000")) and value.get("note", "whole") in ("whole", "partial")
+            and ("handed" not in value or isinstance(value["handed"], dict) and handed <= set(value["handed"]) <= handed | {"at"} and session(value["handed"])
+                 and _is_time(value["handed"].get("at", "2027-01-01T00:00:00Z"))))
 
 
 def _seats(value):
@@ -384,7 +391,7 @@ def _launcher(value):
             and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"])
             and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"]))
             and ("notices" not in value or _notices(value["notices"])) and ("antigravity" not in value or _antigravity(value["antigravity"]))
-            and ("leads" not in value or isinstance(value["leads"], list) and len(value["leads"]) <= SESSIONS and all(_lead(one) for one in value["leads"]))
+            and ("leads" not in value or isinstance(value["leads"], list) and len(value["leads"]) <= LEADS and all(_lead(one) for one in value["leads"]))
             and ("talk" not in value or isinstance(value["talk"], list) and len(value["talk"]) <= TALK and all(_reply(one) for one in value["talk"])))
 
 
@@ -560,6 +567,20 @@ class Commands:
         except sqlite3.Error as e:
             self._undo(e)
         return [{**json.loads(body), "text": text} for body, text in found]
+
+    @contextlib.contextmanager
+    def file(self, change=False):
+        """The file for push.py, whose table is in it: to read there, or as one change."""
+        with self._turn():
+            self._usable()
+            if change:
+                with self._change() as db:
+                    yield db
+                return
+            try:
+                yield self._db
+            except sqlite3.Error as e:
+                self._undo(e)
 
     def _rows(self, which, *given):
         """Rows as the pages get them, without the signature: nobody but the verifier needs it."""
@@ -757,6 +778,7 @@ class Commands:
                 db.execute("COMMIT")
             db.execute(REPLIES)
             db.execute(NOTICES_TABLE)
+            db.execute(PHONES_TABLE)
         except BaseException:
             db.close()
             raise
@@ -829,6 +851,15 @@ class Questions:
         return {"decision": decision, "question": payload["question"], "options": payload["options"], "earlier": payload.get("earlier", [])}
 
 
+def sent_by_page(request, origins, most):
+    """The body of a request that a page of this site has sent, which a page of another one cannot."""
+    if request.headers.get("Content-Type", "").partition(";")[0].strip().lower() != "application/json":
+        raise Refused(415, "the body is JSON")
+    if request.headers.get("Origin") not in origins:
+        raise Refused(403, "the request is not from a page of this site")
+    return request.rfile.read(body_length(request.headers, most))
+
+
 class PagesPath:
     """GET and POST /api/commands on the pages port, behind the login; the first path there that stores anything. The
     login says who may look, not who may command: that is the signature's alone. What is asked of a POST beyond the
@@ -856,16 +887,14 @@ class PagesPath:
         request.json(200, {**value, "questions": self.questions()})
 
     def _post(self, request):
-        if request.headers.get("Content-Type", "").partition(";")[0].strip().lower() != "application/json":
-            raise Refused(415, "the body is JSON")
-        if request.headers.get("Origin") not in self.origins:
-            raise Refused(403, "the request is not from a page of this site")
-        return self.commands.submit(*parse_command(request.rfile.read(body_length(request.headers, MAX_BODY))))
+        return self.commands.submit(*parse_command(sent_by_page(request, self.origins, MAX_BODY)))
 
 
 class UploadPath:
     """POST /api/commands/next on the upload port, with a token of its own. It is no contact for the topic `mac`: that
     says whether the agent and the pusher reach the server, and the verifier runs apart from them."""
+
+    name = "commands"  # in the log
 
     def __init__(self, commands, token, log):
         self.commands = commands
@@ -881,17 +910,20 @@ class UploadPath:
             return request.json(401, {"error": "a valid token is required"}, {"WWW-Authenticate": "Bearer"}, close=True)
         code, headers = 200, {}
         try:
-            report = parse_report(request.rfile.read(body_length(request.headers, MAX_REPORT)))
-            value = {"commands": self.commands.next(report, request.headers.get(UNTOLD) == "launcher")}
+            value = self._next(request)
         except (ConnectionError, TimeoutError):
             raise
         except Exception as e:
-            code, value, headers = failure(e, "commands", self.log)
+            code, value, headers = failure(e, self.name, self.log)
             value |= getattr(e, "more", {})
         try:
             request.json(code, value, headers, close=code != 200 or self.commands.closed)
         except ConnectionError:
             request.close_connection = True  # it left while it waited, and will ask again
+
+    def _next(self, request):
+        report = parse_report(request.rfile.read(body_length(request.headers, MAX_REPORT)))
+        return {"commands": self.commands.next(report, request.headers.get(UNTOLD) == "launcher")}
 
 
 class Service:

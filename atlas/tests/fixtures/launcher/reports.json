@@ -51,12 +51,12 @@
     "paused": [],
     "leads": [
       {
-        "session": "0a000008", "stage": "koine/0.4", "account": 1, "status": "busy", "context": 85,
+        "session": "0a000008", "stage": "koine/0.4", "account": 1, "status": "busy", "context": 85, "from": "0a00000b",
         "asked": { "model": "sample-6", "effort": "low", "ultracode": false }, "actual": { "model": "sample-6", "effort": "low", "ultracode": false }
       },
       {
         "session": "0a000009", "stage": "kalyx/0.3", "account": 2, "status": "stopped",
-        "asked": { "model": "sample-5-5", "effort": "medium", "ultracode": false }, "actual": { "model": null, "effort": null, "ultracode": null }, "handed": { "session": "0a00000a", "account": 1 }
+        "asked": { "model": "sample-5-5", "effort": "medium", "ultracode": false }, "actual": { "model": null, "effort": null, "ultracode": null }, "handed": { "session": "0a00000a", "account": 1, "at": "2027-01-15T08:30:12Z" }
       }
     ]
   }

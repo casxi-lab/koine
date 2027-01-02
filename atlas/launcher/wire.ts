@@ -103,6 +103,13 @@ export function refusalOf({ code, reason }: Pick<Rejection, 'code' | 'reason'>):
  */
 export interface LedgerOf { socket: string; agent: number; worktrees: string; projects: string[]; koine?: string }
 export interface Task { op: 'task'; task: string; ledger?: LedgerOf }
+/** That the session leads this stage (koine/0.4/A03/T01), and so has no task. */
+export interface Leading { op: 'leads'; stage: string }
+/**
+ * That what the session has reported of this command counts for nothing: it may say of it again what came of it. The server keeps by itself that one is done, for most commands are over with that.
+ * A handing over is not, where there is no note of it.
+ */
+export interface Anew { op: 'anew'; number: string }
 /** `waits`: it is in the agent's queue, or may be, and is not to be put there twice. */
 export interface Write { op: 'write'; draft: Draft; waits?: true }
 

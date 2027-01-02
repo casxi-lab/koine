@@ -1,0 +1,21 @@
+reading	criteria	content	basis
+R01	D1	分派表的清单是 `operations()` 给出的 108 个。“在 REPL 可写”指：有一行文字，`read` 读出的请求等于写死的请求，在会话里执行得到写死的结果行。写法逐个写死在测试里，不由代码从请求生成，否则新增的操作会自动算作可写，负例就没有意义	kalyx@079931e54:src/command/metadata.rs:224；kalyx@079931e54:tests/cli.rs 的 `an_operation_without_a_form_fails_the_check`；计划 F05/T03 D1
+R02	D1	91 个操作用共享请求表里的同一行。17 个在一次性 CLI 得不到值：9 个只能在会话中用，8 个要用已存的迭代器或随机流，没有字面写法；每个另写一个会话，最后一行须得到值或提交，不以报错充数	kalyx@079931e54:tests/cli.rs 的 `NEEDS_STORED_VALUE`；命令入口契约 1062–1095 行
+R03	D1;D2	REPL 一列放在 `repl/tests/`：根 crate 不能依赖 `kalyx-repl`。共享请求表以 `#[path]` 引入；guard 只禁 `repl/src/` 这样做	kalyx@079931e54:xtask/src/guard/repl.rs；ADR-0105 DP13
+R04	D2	三入口经同一份写死的结果行比较：库、CLI 两种模式、REPL 各与它逐字节相同，三者就相同。库与 CLI 的一半已在 `tests/cli.rs`，本任务加 REPL 的一半与新增的请求	kalyx@079931e54:tests/cli.rs 的 `both_modes_and_the_library_give_the_same_line_for_every_request`
+R05	D2;D4	结果取决于 `max_work` 的请求不进甲组：会话每次执行先计 1 单位，REPL 总有会话。实跑 3 条请求、9 个限额字段、每个字段 411 个值，只有 `max_work` 有不同。D4 在库的会话与 REPL 之间核对工作限额恰够与少 1 两侧，那里逐字节相同	kalyx@079931e54:docs/components/session/contract.md:190–197；OD-C221
+R06	D2	乙组的请求在一次性 CLI 照契约给出别的结果，核对它与库的 `execute` 逐字节相同；同义写法本身是甲组的请求，第 1 栏与第 5 栏起与会话里的相同；24 条都不与共享请求表重复。没有同义写法的操作（`session-*`、`assume`、`assumptions`、`fn`、`series-coeff`）不进乙组	OD-C221；24 条都实跑过
+R07	D2	`approx` 的十进制字段：用例 S08、S09 与共享请求表中两条 `approx` 的 answer 行，共 4 条	kalyx@079931e54:tests/requests/mod.rs 第 69、113 行请求
+R08	D3	每个文件是一个会话，逐行经 REPL 的程序执行；同一请求另在库的 `Session` 上按序执行，两边的结果行逐字节相同，再用库的结果与冻结答案比。比较函数从 `tests/slices.rs` 原样移到 `tests/support/`，两个 crate 的测试共用，判法不改	ADR-0105 DP11；kalyx@079931e54:tests/support/session_replay.rs；共用判据 CS 中讲切片的一段
+R09	D3	可重放 213 行，比 ADR-0105 的 212 多 `line_20`（`:clear s`）：被跳过的 `let` 在冻结树成功的，重放框架把占位的字符串绑给同一个名字，所以这一行照常移除 1 个，各处 `:clear` 的计数与 `:vars` 也可比	ADR-0105 第 173–177、400 行；实跑
+R10	D3	停止条件 (1) 的线：可重放的终端行少于 213 的 80%（170.4），即少于 171 行时停	计划 F06/T04 行；ADR-0105 DP11
+R11	D3	改写只有这几样：没有写变量的补上 `--var x`，写成操作数的变量移到 `--var`；`;` 分隔的操作数写出角色，次序照 REPL 的写法（主操作数在前），`ineq` 的三个操作数并成一个关系式；作用域去掉花括号；区间写成 `Icc` 一类，空集写成 `union()`；环写成 `variables` 与 `monomial_order`；`principal` 写成 `rootn`；`f; x` 写成 `f(x)`，`|` 写成 `;`，`if-zero n` 写成 `if n == 0`，`eval n*r` 写成 `n*r`；`assume S; x; positive; true` 写成 `assumptions scope=S; scope=x: positive`，因为 kalyx 的 `assume` 是会话的提交，不再返回作用域；行尾的选项移到前面。每行改成什么写在切片表里	切片表 `adaptation` 一列；ADR-0105 DP11
+R12	D3	`line_73` 把名字写进区间的端点，kalyx 照契约不查：重放时写出它的值，并留一条用名字时报 `UnknownSymbol` 的断言；`line_74`、`line_75` 因此照常重放	kalyx@079931e54:docs/components/session/contract.md:568–570；CD-293
+R13	D3	冻结的终端记录只有报错的文字，没有种类：比较时先把文字对到冻结树的错误种类，再照 errors 契约的映射表对到 kalyx 的种类，对照表写在重放框架里	类别 `c2`；errors 契约的映射表
+R14	D3	集成测试 15 行：3 行已有输入逐字节相同的测试，12 行改写。伪终端不用：提示符由开着提示的程序在进程内写出，冻结测试核对的是文字与退出码	kalyx@079931e54:PORTING.md:247；kalyx@079931e54:repl/tests/session.rs 的 `the_prompt_comes_before_each_line_and_not_on_standard_output`
+R15	D3	切片标为已启用，`tests/slices.rs` 的计数与 `vectors/README.md` 同改；留给后续版本的 29 行与推迟的 8 行逐行写在重放框架里，少一行或多一行测试都失败	kalyx@079931e54:tests/slices.rs 的 `the_pending_slices_are_counted`；CD-184
+R16	D4	限额由行里的 `--limits` 给。“恰够”指请求本身做得完的最小值，由库的会话实测得到；写结果行也计工作量，所以 `max_work` 在恰够与写得出行之间还有一段只有诊断，照契约不写半行。取消经 `Program::probe` 在每个计费处注入；每次之后用 `:vars`、`assumptions` 与结果行的版本核对会话：没有做完的请求不留下改动，做完的提交留下	kalyx@079931e54:repl/tests/session.rs 的 `a_cancellation_at_every_charge_leaves_the_session_whole`；共用判据 RB
+R17	CD-289	`fn`、`call` 两个操作的输入从这个词本身开始；改后写两次的旧写法是语法错误。`lines.tsv` 现有 147 行，加的行数写进批次记录	kalyx@079931e54:docs/components/repl/contract.md:213–220、396–398
+R18	D2;D4	REPL 契约测试义务 4 把 `committed` 行也列在三入口相同之中，一次性 CLI 没有会话，写不出这种行。批 1 同改这一条：`committed` 行只在库的会话与 REPL 之间核对，由 RB08–RB10 与批 2 的按序重放担当	kalyx@079931e54:docs/components/repl/contract.md:378–384；OD-C221
+R19	D4	D4 分在两批做：资源边界的 13 条在批 1 写好；差异清单中属终端会话的各类条数要等批 2 归类，写进批 2 的记录。D4 在批 2 勾	计划 F06/T04 行 D4
+R20	D3	CD-293 五种原因的出处：(1) 集合端点不查绑定（`line_73`）；(2) 周期规则只减有理数倍（`line_199`）；(3) `state` 行不绑定（`line_209`、`line_220`）；(4) 读不出的行是用法错误，会话以最高的状态结束（`line_471` 与 6 个集成测试）；(5) 和的幂先提出容度、不展开（`line_92`）。除 (4) 以外都是答案改变	kalyx@079931e54:docs/components/session/contract.md:568–570；kalyx@079931e54:docs/components/functions/contract.md:485；ADR-0105；kalyx@079931e54:docs/components/terms/contract.md:379–384、397

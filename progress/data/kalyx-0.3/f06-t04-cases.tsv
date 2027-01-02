@@ -1,0 +1,63 @@
+case	criterion	group	input	without_session	expected	batch
+F00	D1	逐项	`kalyx@079931e54:tests/requests/mod.rs` 的 `REQUESTS` 前 107 行中不在下面 17 行里的 91 个操作	-	各有一行写死的 REPL 写法；读出的请求与表中那一行相同，结果行也相同	批 1
+F01	D1	要会话或已存值	session-set 1/3; name=a; operation=eval	-	session-set 给出 committed：1/3	批 1
+F02	D1	要会话或已存值	let a = 1/3 ⏎ session-get name=a	-	session-get 给出 value：1/3	批 1
+F03	D1	要会话或已存值	let b = 2 ⏎ let a = 1 ⏎ session-vars	-	session-vars 给出 answer：list("a", "b")	批 1
+F04	D1	要会话或已存值	let a = 1/3 ⏎ session-clear name=a	-	session-clear 给出 committed：1	批 1
+F05	D1	要会话或已存值	assume x: positive; mode=merge	-	assume 给出 committed：x: positive	批 1
+F06	D1	要会话或已存值	assume x: positive ⏎ assumptions	-	assumptions 给出 answer：x: positive	批 1
+F07	D1	要会话或已存值	--var x let T = f-series sin(x); scope=x: real; center=0; order=5 ⏎ series-coeff T; power=3	-	series-coeff 给出 answer：-1/6	批 1
+F08	D1	要会话或已存值	let a = 2 ⏎ fn f(x) = a*x	-	fn 给出 committed：fn f(x) = a*x; captures: [a]	批 1
+F09	D1	要会话或已存值	let a = 2 ⏎ fn f(x) = a*x ⏎ call f(2)	-	call 给出 value：4	批 1
+F10	D1	要会话或已存值	fn inc(x) = x + 1 ⏎ let r = iter-range 0; end=3 ⏎ iter-map r; function=inc	-	iter-map 给出 answer：iterator(map, function=inc)	批 1
+F11	D1	要会话或已存值	fn big(x) := { if x > 1 then { true } else { false } } ⏎ let r = iter-range 0; end=4 ⏎ iter-filter r; function=big	-	iter-filter 给出 answer：iterator(filter, function=big)	批 1
+F12	D1	要会话或已存值	let r = iter-range 0; end=3 ⏎ let s = iter-list [5, 6, 7] ⏎ iter-zip r; right=s	-	iter-zip 给出 answer：iterator(zip, pending=none)	批 1
+F13	D1	要会话或已存值	let r = iter-range 0; end=3 ⏎ iter-collect r	-	iter-collect 给出 answer：list(0, 1, 2)	批 1
+F14	D1	要会话或已存值	let r = iter-range 0; end=3 ⏎ iter-step r	-	iter-step 给出 answer：record(next: iterator(range, next=1, end=3, step=1), status: "yield", value: 0)	批 1
+F15	D1	要会话或已存值	let r = rand-stream 42 ⏎ rand-fork r; label=1	-	rand-fork 给出 answer：random-stream random-stream(chacha20, key=0xa398490daa6ad55ca1ba97cbd677cbb32ccbff9f60d420151fe1363af92cc10f, counter=0, path=[1])	批 1
+F16	D1	要会话或已存值	let r = rand-stream 42 ⏎ rand-int r; low=1; high=6	-	rand-int 给出 answer：record record(algorithm: "chacha20", consumed: 1, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=1, path=[]), values: list(1))	批 1
+F17	D1	要会话或已存值	let r = rand-stream 42 ⏎ rand-permute [1, 2, 3]; stream=r	-	rand-permute 给出 answer：record record(algorithm: "chacha20", consumed: 1, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=1, path=[]), value: list(3, 2, 1))	批 1
+F18	D1	负例	从表中去掉一个操作的写法	-	完备性检查失败，并指出是哪一个操作	批 1
+G01	D2	甲	`REQUESTS` 133 行中的 123 行	-	库、CLI 参数模式、CLI 行模式与 REPL 的结果行逐字节相同；其中 error-at 13 行、state 2 行	批 1
+S01	D2	乙：名字	let a = 1/3 ⏎ eval a + 1/6	program { let a = 1/3; a + 1/6 }	value：1/2	批 1
+S02	D2	乙：名字	let p = x + 1 ⏎ --var x expand p^2	--var x expand (x + 1)^2	value：1 + 2*x + x^2	批 1
+S03	D2	乙：名字	let L = list(5, 7, "a") ⏎ col-elem L; position=2	col-elem list(5, 7, "a"); position=2	answer：text "a"	批 1
+S04	D2	乙：名字	let L = list(1, 2) ⏎ program { let t = 0; for k in L do { let t = t + k }; t }	program { let L = list(1, 2); let t = 0; for k in L do { let t = t + k }; t }	value：3	批 1
+S05	D2	乙：名字	let s = interval Icc(0, 2) ⏎ contains s; point=1	contains Icc(0, 2); point=1	answer：query true; evidence: proved	批 1
+S06	D2	乙：名字	--var x let q = ineq 1/x > 0 ⏎ --var x rel-and q; right=x <= 3	--var x rel-and 1/x > 0; right=x <= 3	answer：relation completeness=complete; solutions=Ioc(0, 3); domain=union(Iio(0), Ioi(0))	批 1
+S07	D2	乙：名字	--var x let K = number-field x^2+1; embedding=i ⏎ field-value a^-1; field=K	field-value a^-1; field=field(x^2 + 1, 1)	answer：complex-algebraic croot(1 + x^2, 0)	批 1
+S08	D2	乙：名字	let P = precision 32; rounding=nearest; abs_tolerance=1/10000000; rel_tolerance=0; initial_guard_bits=16; max_guard_bits=16; max_iterations=64 ⏎ approx sqrt(2); precision=P; scope=-	approx sqrt(2); precision=bits: 32\\; rounding: nearest\\; abs: 1/10000000\\; rel: 0\\; guards: 16..16\\; iterations: 64; scope=-	answer：第 5 栏起 real-ball ¦ [99516432383215/70368744177664, 199032864766431/140737488355328]; guarantee: certified; bits: 32; working_bits: 48; method: evaluation ¦ - ¦ - ¦ 1.41421356 +/- 2.4e-9	批 1
+S09	D2	乙：名字	let b = 2 ⏎ approx sqrt(b); precision=40; scope=-	program { let b = 2; run approx(sqrt(b), 40) }	answer：第 5 栏起 real-ball ¦ [12738103345051545/9007199254740992, 50952413380206181/36028797018963968]; guarantee: certified; bits: 40; working_bits: 56; method: evaluation ¦ - ¦ - ¦ 1.41421356237 +/- 3.1e-12	批 1
+S10	D2	乙：名字	let r = iter-range 0; end=4 ⏎ iter-collect r	program { let r = run iter-range(0, 4); run iter-collect(r) }	answer：list list(0, 1, 2, 3)	批 1
+S11	D2	乙：名字	let S = assumptions scope=x: real ⏎ f-refine log(exp(x)); scope=S	f-refine log(exp(x)); scope=x: real	answer：function-value x	批 1
+S12	D2	乙：名字、error	let L = list(1, 2) ⏎ col-elem L; position=5	col-elem list(1, 2); position=5	error：Unsupported	批 1
+S13	D2	乙：名字、state	let L = precision 32; rounding=nearest; abs_tolerance=1/10000000; rel_tolerance=0; initial_guard_bits=16; max_guard_bits=16; max_iterations=1 ⏎ approx exp(1); precision=L; scope=-	approx exp(1); precision=bits: 32\\; rounding: nearest\\; abs: 1/10000000\\; rel: 0\\; guards: 16..16\\; iterations: 1; scope=-	state：IterationLimit	批 1
+S14	D2	乙：假设	assume x: nonnegative ⏎ f-refine abs(x)	f-refine abs(x); scope=x: nonnegative	answer：function-value x	批 1
+S15	D2	乙：假设	assume x: real ⏎ --var x f-diff sin(x^2)	--var x f-diff sin(x^2); scope=x: real	answer：function-value 2*x*cos(x^2)	批 1
+S16	D2	乙：假设	assume x: nonzero ⏎ ask x; property=nonzero	ask x; property=nonzero; scope=x: nonzero	answer：query true; evidence: proved	批 1
+S17	D2	乙：假设、error	assume x: positive ⏎ f-subs sqrt(x^2); binding=x=-1	f-subs sqrt(x^2); binding=x=-1; scope=x: positive	error：OutsideDomain	批 1
+S18	D2	乙：函数	fn f(x) = x^2 + 1 ⏎ call f(3)	program { fn f(x) = x^2 + 1; call f(3) }	value：10	批 1
+S19	D2	乙：函数	fn f(x) = x^2 + 1 ⏎ eval f(3) + 1	program { fn f(x) = x^2 + 1; let r = call f(3); r + 1 }	value：11	批 1
+S20	D2	乙：函数	fn fac(n) := { if n == 0 then { 1 } else { let r = call fac(n-1); n*r } } ⏎ call fac(5)	program { fn fac(n) := { if n == 0 then { 1 } else { let r = call fac(n-1); n*r } }; call fac(5) }	value：120	批 1
+S21	D2	乙：函数、名字	let a = 3 ⏎ fn f(x) = a*x ⏎ let a = 9 ⏎ call f(2)	program { let a = 3; fn f(x) = a*x; let a = 9; call f(2) }	value：6	批 1
+S22	D2	乙：函数、error	fn g(x) = 1/x ⏎ call g(0)	program { fn g(x) = 1/x; call g(0) }	error：DivisionByZero	批 1
+S23	D2	乙：函数、集合值	fn pair(x) := { let L = list(5); let M = run col-concat(L, list(7)); M } ⏎ call pair(3)	program { fn pair(x) := { let L = list(5); let M = run col-concat(L, list(7)); M }; call pair(3) }	answer：list list(5, 7)	批 1
+S24	D2	乙：函数、map	fn inc(x) = x + 1 ⏎ let r = iter-list list(1, 2, 3) ⏎ let m = iter-map r; function=inc ⏎ iter-collect m	program { fn inc(x) = x + 1; let m = run iter-map(run iter-list(list(1, 2, 3)), inc); run iter-collect(m) }	answer：list list(2, 3, 4)	批 1
+G02	D2	不计入	`REQUESTS` 第 70–75、101、102 行：只能在会话中用的 8 个操作	-	没有会话时报 `Unsupported`，REPL 有会话，结果不同；归 D1 的 F01、F02、F04 至 F09 核对	批 1
+G03	D2	不计入	`REQUESTS` 第 131 行：`max_work=20` 的 `gcd`	-	结果取决于 `max_work`，会话多计 1 单位；同一规则由 RB01–RB10 在库的会话与 REPL 之间核对，这一行本身照旧在 `tests/cli.rs` 核对 CLI 与库	批 1
+G04	D2	不计入	`REQUESTS` 第 133 行：`max_output_bytes=8` 的 `gcd`	-	写不出结果行，没有可比的字节；归 D1 的 F00 核对读出的请求，另核对三处都不写结果行	批 1
+RB01	D4	会话里绑定的名字	let a = 1/3 ⏎ eval a + 1/6	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；绑定、假设与版本都不变	批 1
+RB02	D4	会话作用域的假设	assume x: positive ⏎ f-refine sqrt(x^2)	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；绑定、假设与版本都不变	批 1
+RB03	D4	会话里的函数	fn fac(n) := { if n == 0 then { 1 } else { let r = call fac(n-1); n*r } } ⏎ call fac(5)	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；绑定、假设与版本都不变	批 1
+RB04	D4	`for` 程序	let L = list(1, 2) ⏎ program { let t = 0; for k in L do { let t = t + k }; t }	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；绑定、假设与版本都不变	批 1
+RB05	D4	集合值	let L = list(5, 7, "a") ⏎ col-concat L; right=list(1)	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；绑定、假设与版本都不变	批 1
+RB06	D4	带包络的近似求值	let b = 2 ⏎ approx sqrt(b); precision=40; scope=-	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；绑定、假设与版本都不变	批 1
+RB07	D4	0.2 的能力	mfactor x^2 - y^2; variables=x, y; monomial_order=lex	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；绑定、假设与版本都不变	批 1
+RB08	D4	提交：绑定	let a = 1/3 ⏎ let a = a + 1	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；请求失败或取消时绑定、假设与版本不变；请求做完之后提交留下，版本加 1，写不出行时诊断给出新版本	批 1
+RB09	D4	提交：假设与函数	assume x: real ⏎ fn g(t) = t*x	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；请求失败或取消时绑定、假设与版本不变；请求做完之后提交留下，版本加 1，写不出行时诊断给出新版本	批 1
+RB10	D4	提交：清除	let a = 1/3 ⏎ session-clear	-	最后一行带限额。`max_work` 三段：少 1 时 `ResourceLimit`；从恰够到写得出行之前没有结果行，只有诊断；再往上有结果行。`max_storage_bytes` 两段：少 1 时 `ResourceLimit`，恰够时有结果行。请求的每个计费处、写行的每个计费处各取消一次。每次都与库的会话逐字节相同；请求失败或取消时绑定、假设与版本不变；请求做完之后提交留下，版本加 1，写不出行时诊断给出新版本	批 1
+RB11	D4	截止时间	RB03 那一行，假时钟	-	每个请求从它开始时计时；到时 `DeadlineExceeded`，与库的会话逐字节相同，会话不变	批 1
+RB12	D4	深度	1,000 层括号包着 1，`--limits max_depth=1010`	-	2 MiB 的测试线程栈上通过；默认限额下报 `ResourceLimit(max_depth)`	批 1
+RB13	D4	随机	固定种子 2,000 行，会话里已有绑定、假设与函数	-	不 panic；每行与库的会话逐字节相同	批 1
+X01	CD-289	-	fn f(x) = x + 1 ⏎ call f(2) ⏎ let y = call f(2)	-	`fn`、`call` 的输入从这个词开始；单写这个词是缺输入；`lines.tsv` 加行；契约删去那条偏差	批 1
+X02	CD-292	-	{ let t = 1; for k in [1] do { if true then { for x in [1, 2] do { let t = t + x }; t } else { 0 } }; t }	-	1；加在 `src/command/program/tests.rs` 的 `a_loop_changes_the_names_of_its_frame_alone`	批 1

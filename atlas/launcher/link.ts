@@ -5,7 +5,7 @@ import net from 'node:net';
 import { peerOf, type ReadPeer } from '../ledger/agent/socket.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import { isAsk } from './ask.ts';
-import { type ChannelState, type Heard, type Message, readLines, RESULTS, type Task, type Told, type Write } from './wire.ts';
+import { type Anew, type ChannelState, type Heard, type Leading, type Message, readLines, RESULTS, type Task, type Told, type Write } from './wire.ts';
 
 export interface Channel {
   /** What the channel server said last; none before it has answered. */
@@ -16,7 +16,7 @@ export interface Channel {
   /** Say what became of a reply; it is no longer in `state` then. */
   heard(number: string, why?: Heard['why']): void;
   /** Say one of these; a call that has come to its end is no longer in `state` then. */
-  tell(m: Task | Told | Write): void;
+  tell(m: Task | Leading | Told | Write | Anew): void;
   close(): void;
 }
 
@@ -75,7 +75,7 @@ export class Link implements Channel {
     delete this.state?.replies?.[number];
     this.c.write(`${JSON.stringify({ op: 'heard', number, why } satisfies Heard)}\n`);
   }
-  tell(m: Task | Told | Write): void {
+  tell(m: Task | Leading | Told | Write | Anew): void {
     if (m.op === 'told' && m.is !== 'taken') delete this.state?.calls?.[m.call];
     this.c.write(`${JSON.stringify(m)}\n`);
   }

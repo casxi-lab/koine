@@ -240,7 +240,9 @@ describe('the config', () => {
   const parse = (over: object): Config => parseConfig(JSON.stringify({ ...sample, ...over }));
 
   it('of the installer\'s sample is one', () => {
-    expect(parseConfig(readFileSync(new URL('../../deploy/launcher/config.sample.json', import.meta.url), 'utf8')).seats).toEqual({ total: 6, account: 3, closed: [3] });
+    const { seats, handoffs } = parseConfig(readFileSync(new URL('../../deploy/launcher/config.sample.json', import.meta.url), 'utf8'));
+    expect(seats).toEqual({ total: 6, account: 3, closed: [3] });
+    expect(handoffs).toEqual({ dir: '/Volumes/Sample/handoffs', workspace: 'shared' });
   });
 
   it('is taken whole, and a key it does not know is an error', () => {
@@ -248,6 +250,8 @@ describe('the config', () => {
     const ledger = { socket: '/sample/agent.sock', worktrees: '/Volumes/Sample/worktrees', projects: ['koine'] };
     expect(parse({ ledger, notices: { task: 2 } })).toMatchObject({ ledger, notices: { hour: 12, day: 40, task: 2, kept: 5 } });
     expect(parse({ ledger: { ...ledger, koine: '/Volumes/Sample/koine' } }).ledger).toEqual({ ...ledger, koine: '/Volumes/Sample/koine' });
+    // koine/0.4/A03/T01, design row 58: one from before the handing over has no such key, and is the same as ever (above).
+    expect(parse({ handoffs: { dir: '/Volumes/Sample/handoffs', workspace: 'shared' } })).toEqual({ ...parse({}), handoffs: { dir: '/Volumes/Sample/handoffs', workspace: 'shared' } });
     expect(() => parse({ limit: 3 })).toThrow(/limit/);
     expect(() => parse({ defaults: { model: 'sample-5-5', effort: 'low', ultracode: true, seats: 3 } })).toThrow(/defaults/);
     for (const k of Object.keys(sample)) expect(() => parse({ [k]: undefined })).toThrow(new RegExp(k));
@@ -260,6 +264,8 @@ describe('the config', () => {
     ['workspaces', { 'a/b': '/x' }], ['models', []], ['models', ['a b']], ['defaults', { model: 'other', effort: 'low', ultracode: true }], ['label', 'a b'], ['titlePrefix', 'a\nb'],
     ['ledger', {}], ['ledger', { socket: 'agent.sock', worktrees: '/x', projects: ['koine'] }], ['ledger', { socket: '/x/s', worktrees: '/x', projects: [] }], ['ledger', { socket: '/x/s', worktrees: '/x', projects: ['koine'], agent: 5 }], ['ledger', { socket: '/x/s', worktrees: '/x', projects: ['koine'], koine: 'repos/koine' }],
     ['notices', { hour: 0 }], ['notices', { week: 5 }], ['notices', 12],
+    ['handoffs', {}], ['handoffs', null], ['handoffs', '/x'], ['handoffs', { dir: '/x' }], ['handoffs', { dir: 'handoffs', workspace: 'shared' }], ['handoffs', { dir: '/x/../y', workspace: 'shared' }], ['handoffs', { dir: '/x', workspace: 'other' }],
+    ['handoffs', { dir: '/x', workspace: 'toString' }], ['handoffs', { dir: '/x', workspace: 5 }], ['handoffs', { dir: '/x', workspace: 'shared', account: 1 }], ['handoff', { dir: '/x', workspace: 'shared' }],
   ])('refuses %s: %j', (k, v) => expect(() => parse({ [k]: v })).toThrow(/config/));
 
   it('knows a volume that is not there from its empty place', () => {
