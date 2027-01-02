@@ -58,13 +58,13 @@ Y 域回答两件事：构造的一个状态怎样变成画面，画面上的东
 | --- | --- | --- | --- | --- |
 | 矩形、圆角矩形、绘图路径、描边、字形、矩形裁剪 | 有 | `kosmo@611f599:docs/features/framework/rendering.md:95`「A `Path` starts with a move and holds straight, quadratic and cubic segments」 | 直接用 | — |
 | 圆弧命令 | 没有 | 同上，只有直线、二次与三次曲线段 | Y03 转成三次曲线 | — |
-| 虚线 | 没有 | `kosmo@611f599:docs/features/framework/rendering.md:91`「A path stroked with a width, a `Join` (miter, round or bevel) and a `Cap` (butt, round or square)」 | 自己切段并计数 | KO-08：研究稿写了图形除颜色外要用线型区分，没有排版本 |
-| 颜色 | 只能取 10 个主题记号的值 | `kosmo@611f599:docs/features/framework/runtime.md:796-797`「every colour must be the value of a colour token」 | 用主题色 | KO-08：图形颜色没有写过 |
+| 虚线 | 没有 | `kosmo@611f599:docs/features/framework/rendering.md:91`「A path stroked with a width, a `Join` (miter, round or bevel) and a `Cap` (butt, round or square)」 | 自己切段并计数 | KO-08：登记为它的 UD-202，没有答应版本 |
+| 颜色 | 只能取 10 个主题记号的值 | `kosmo@611f599:docs/features/framework/runtime.md:796-797`「every colour must be the value of a colour token」 | 用主题色 | KO-08：登记为它的 UD-202，没有答应版本 |
 | 字号 | 只能取三个字号记号的值 | `kosmo@611f599:framework/ui/src/tokens.rs:433`「[self.font_small, self.font_body, self.font_large].contains(size)」 | 用三个字号 | — |
-| 透明填充、渐变、图片 | 颜色类型带透明度，但过不了颜色检查；没有图片与渐变 | `kosmo@611f599:docs/features/framework/rendering.md:335`「Display lists have no image commands, gradients or blend modes other than」 | 只描边界；踪迹存坐标不存位图 | KO-08，同上一行 |
+| 透明填充、渐变、图片 | 颜色类型带透明度，但过不了颜色检查；没有图片与渐变 | `kosmo@611f599:docs/features/framework/rendering.md:335`「Display lists have no image commands, gradients or blend modes other than」 | 只描边界；踪迹存坐标不存位图 | KO-08：半透明填充没有查到登记 |
 | 在任意位置放标签 | 布局没有定点放置的节点 | `kosmo@611f599:framework/ui/src/layout.rs:601`「Rows, columns, grids, flex containers, fixed-height containers, frames」 | 画布控件自己画字形（Y06） | KO-08：放标签的一层没有写过 |
-| 局部重画 | 整面重画，或不画 | `kosmo@611f599:docs/features/framework/runtime.md:1048`「The update region of a surface is the whole surface or nothing」 | 整面重画加降级 | KO-11：绘制层已能只画几块矩形，缺的是框架算出哪里变了 |
-| 画布内多个无障碍节点 | 一个控件一个节点 | `kosmo@611f599:docs/features/framework/accessibility.md:104`「The tree of a surface has one node for each control of the control tree,」 | 对象清单 | KO-09：画布给出子节点还没有写过计划；一个画面至多 4,096 个，对象节点与控件合用；同一进程的几个画面合起来也不超过 4,096 |
+| 局部重画 | 整面重画，或不画 | `kosmo@611f599:docs/features/framework/runtime.md:1048`「The update region of a surface is the whole surface or nothing」 | 整面重画加降级 | KO-11：已随 `v0.3.0-dev.1` 发布，更新区域至多 16 块；这一行左边两栏写的是 `v0.2.0` |
+| 画布内多个无障碍节点 | 一个控件一个节点 | `kosmo@611f599:docs/features/framework/accessibility.md:104`「The tree of a surface has one node for each control of the control tree,」 | 对象清单 | KO-09：画布给出子节点登记为它的 UD-204，没有答应版本；一个画面至多 4,096 个，对象节点与控件合用；同一进程里没有给 `App::surface_view` 的几个画面合起来不超过 4,096，给了的各算各的（ADR-0129 条目二的说明） |
 | 指点事件 | 没有 | `kosmo@611f599:docs/features/framework/runtime.md:1121`「Only key events are dispatched; there are no pointer events」 | 命中函数由光标与测试调用 | 见 H16、H22 |
 | 余弦、反正切 | 只有正弦 | `kosmo@611f599:docs/features/framework/rendering.md:257`「`det_math` has `sin` for `f64` and `sinf` for `f32`」 | 本仓库的整数算法（Y03） | KO-13：外部应用算不算第一个调用者，规则没有写；可以自己转调同一版 `libm`（现为 `=0.2.16`），版本跟着所取的 kosmo 标签改 |
 
@@ -283,7 +283,7 @@ struct FrameNeed { viewport_version: u64, error: Rational }   // 交给 I06 的�
 
 前置代码：Y01、I01、I06。被用于：Y03、Y06、Y07、Y08、Y10。
 
-Y01 给包络；I01 定“屏幕数与数学数分开”的类型规则，本节是它的执行处；I06 给近似帧与误差界。0.2 用脚本化的包络，0.4 起用真实内核。kosmo 0.2 已打标签。整图求近似值是请求 R07，负责人 2026-12-24 已答“精确与近似都收”，做在 kalyx 的哪一版没有定；交付以前，输入换成精确值的包络，换算照旧，拖动改为松手后更新：负责人已答（Q4）。圆与直线的裁剪由自己做，矩形裁剪用 `PushClip` 兜底，不等请求 KO-11。请求里能不能带上视口窗口、让肯定在窗口外的坐标不必达到误差目标，是补充第 1 条，kalyx 已登记，随分界 ADR 与它的实例化定；没有它时，算不到的写“超出预算”。
+Y01 给包络；I01 定“屏幕数与数学数分开”的类型规则，本节是它的执行处；I06 给近似帧与误差界。0.2 用脚本化的包络，0.4 起用真实内核。kosmo 0.2 已打标签。整图求近似值是请求 R07，负责人 2026-12-24 已答“精确与近似都收”，做在 kalyx 的哪一版没有定；交付以前，输入换成精确值的包络，换算照旧，拖动改为松手后更新：负责人已答（Q4）。圆与直线的裁剪由自己做，矩形裁剪用 `PushClip` 兜底，不等请求 KO-11。请求里能不能带上视口窗口、让肯定在窗口外的坐标不必达到误差目标，是补充第 1 条，kalyx 已登记，ADR-0129 没有写到，由它的 0.7 实例化定；没有它时，算不到的写“超出预算”。
 
 **工程要点**
 
@@ -322,7 +322,7 @@ Y01 给包络；I01 定“屏幕数与数学数分开”的类型规则，本节
 
 把圆、弧、圆锥与轨迹变成 kosmo 能画的线段、二次与三次曲线段，误差以像素计并有上界。输入是 Y02 裁剪后的几何与误差目标，输出是绘图路径的元素和元素个数。双曲线两支分开写成两条子路径，不跨渐近方向相连；轨迹只在 kalyx 说明连续的两个样本之间连线。
 
-归属是共同，会签方 kalyx、kamp：换算与误差控制归 kyklo；圆锥与轨迹的数据类型由 kalyx 给出，与 kamp 用同一种。由几何条件作出的圆锥由 kyklo 画，由方程画出的归 kamp；“这条曲线是不是圆锥、焦点与准线在哪里”由 kalyx 答（候选：与 kamp 的共同题 KT5）。轨迹数据的形状写在 J09，本节只写怎样从它得到画图用的一份；曲线样本与断点的约定写在 kalyx 的契约里，kyklo 与 kamp 都引用，由分界 ADR 落定（候选：与 kamp 的共同题 KT4）。
+归属是共同，会签方 kalyx、kamp：换算与误差控制归 kyklo；圆锥与轨迹的数据类型由 kalyx 给出，与 kamp 用同一种。由几何条件作出的圆锥由 kyklo 画，由方程画出的归 kamp；“这条曲线是不是圆锥、焦点与准线在哪里”由 kalyx 答（候选：与 kamp 的共同题 KT5）。轨迹数据的形状写在 J09，本节只写怎样从它得到画图用的一份；曲线样本与断点的约定写在 kalyx 的契约里，kyklo 与 kamp 都引用（与 kamp 的共同题 KT4，ADR-0129 决策 9）。
 
 不做：隐式曲线追踪；由五个点或两焦点自己算系数（E17，被禁止）；对样本作平滑拟合。
 
@@ -801,7 +801,7 @@ Y02、Y03 给屏幕图形。外部只要 kosmo 0.2。框架没有指点事件（
 - 问：在线附近是否总被点抢走？答：点优先半径（2.5 毫米）比容差（4 毫米）小，正是为了这个；两个数按输入种类写在配置里，0.2 定值。
 - 问：预高亮算不算选中？答：不算，不改焦点。它是由光标与场景算出的一项，光标一停就定下来。
 - 命中的结果不能变成输入。使用者选了哪一行，后面的步骤拿的是目标的引用；要放点时，位置来自按键或指点事件本身（I01）。
-- 问：换成 kosmo 的坐标平面以后，填充还能不能排在网格下面？答：还没有定。它的研究草图里网格由坐标平面画，应用只交图层来合成。kosmo 2026-12-23 把这一条收为规划输入（补充第 12 条），倾向“网格之下”与“轴之上”两组图层都收，随分界 ADR 与带坐标平面的一版定。若不能，不透明的填充会盖住网格，0.6 就只描边界，或在填充的三角形里自己补画网格。
+- 问：换成 kosmo 的坐标平面以后，填充还能不能排在网格下面？答：还没有定。它的研究草图里网格由坐标平面画，应用只交图层来合成。kosmo 2026-12-23 把这一条收为规划输入（补充第 12 条），倾向“网格之下”与“轴之上”两组图层都收；ADR-0129 决策 8 已写进，做在带坐标平面的一版。若不能，不透明的填充会盖住网格，0.6 就只描边界，或在填充的三角形里自己补画网格。
 - 锁定隐藏的对象（N14）不进表，也不报“这里有一个对象”；使用者自己隐藏的，只有找回模式下才进表（Y14）。
 - 命中读的是最近一次画出的场景，不是正在算的那一份，否则使用者看见的与选中的不同。
 
@@ -894,7 +894,7 @@ enum ViewCommand { Pan(Rational, Rational), Zoom { by: Rational, fixed: FixedPoi
 enum ViewRefused { AtLimit, NothingToFit }                 // 正常的拒绝，附说明
 ```
 
-kosmo 写的一半：C06 的研究草图有「横向区间与纵向区间（都是精确有理数）」与「纵横比策略（自由或等比例）」（`koine@7e52ff95:docs/research/kosmo-target/c-controls.md:537`）。请求 KO-16 要它们照做，并要能读出边界的分子与分母，另请一键显示全部对象、屏幕外提示、隐藏轴与网格。kosmo 的答复是：等比例与有理数视口已经写了，其余三样没有写；移动视口不进撤销只是研究建议；可能提早到 `v0.3.0` 之后一版的只是图层宿主，它收绘图命令、照版本戳收与拒；轴、刻度与平移缩放不提早，也没有答应插入主机版本。kosmo 的立场是「框架提供坐标平面（轴、刻度、网格、平移缩放、视口版本）」（`koine@7e52ff95:docs/decisions/0033-kosmo-long-term-plan.md:347`），那是它在分界 ADR 里的立场；这份 ADR 由 kamp 起草，到 2026-12-24 还没有合入。
+kosmo 写的一半：C06 的研究草图有「横向区间与纵向区间（都是精确有理数）」与「纵横比策略（自由或等比例）」（`koine@7e52ff95:docs/research/kosmo-target/c-controls.md:537`）。请求 KO-16 要它们照做，并要能读出边界的分子与分母，另请一键显示全部对象、屏幕外提示、隐藏轴与网格。kosmo 的答复是：等比例与有理数视口已经写了，其余三样没有写；移动视口不进撤销只是研究建议；可能提早到 `v0.3.0` 之后一版的只是图层宿主，它收绘图命令、照版本戳收与拒；轴、刻度与平移缩放不提早，也没有答应插入主机版本。kosmo 的立场是「框架提供坐标平面（轴、刻度、网格、平移缩放、视口版本）」（`koine@7e52ff95:docs/decisions/0033-kosmo-long-term-plan.md:347`），那是它写给分界 ADR 的立场；ADR-0129 已照它写定（2027-01-01 合入），见决策 3 与决策 5。
 
 与 kamp 的共同题有两题落在这里，都已对齐，都是候选：
 
@@ -945,7 +945,7 @@ Y02。换成坐标平面要 kosmo 结构化数学版与分界 ADR；两者没有
 
 下面的措辞表只收这几种来源，不是全部说明的总表。各节自己的提示写在各自那一节，例如键入根式时的“正在读”与“没有读成”（H05）、“播放放慢了”（H13）、“图在别处改过，以前的步骤不能再撤销”（S12）。它们同样放在外置的文字表里（H15），写法照本节：说清发生了什么，再给一个能做的动作（**推断**）。
 
-归属是共同，会签方 kosmo：错误条的样式归 kosmo，情形的种类、锚在哪个对象与文字归 kyklo。依据是 kosmo 的研究稿：「交互与提示的样式在 kosmo（框架的通用错误条控件），领域内容（哪种退化、锚在哪个对象）在 kyklo」（`koine@7e52ff95:docs/research/kosmo-target/u-views-first-party-apps.md:676`）。范围页仍把分法列为「an open question」（`kyklo@7c134e1:docs/scope.md:72`），所以它要由分界 ADR 定。错误条的文字由谁给，kosmo 答还没有写；本节照“文字由 kyklo 给”写。
+归属是共同，会签方 kosmo：错误条的样式归 kosmo，情形的种类、锚在哪个对象与文字归 kyklo。依据是 kosmo 的研究稿：「交互与提示的样式在 kosmo（框架的通用错误条控件），领域内容（哪种退化、锚在哪个对象）在 kyklo」（`koine@7e52ff95:docs/research/kosmo-target/u-views-first-party-apps.md:676`）。范围页仍把分法列为「an open question」（`kyklo@7c134e1:docs/scope.md:72`）；ADR-0129 没有写到错误条，随几何区域数据的会签定（kosmo 的 UD-237）。错误条的文字由谁给，kosmo 答还没有写；本节照“文字由 kyklo 给”写。
 
 退化是带类型的状态，不是程序错误；界面按范围页向人报告；状态与等级分开写（DF17，照推荐写，负责人未定）。
 
@@ -1237,7 +1237,7 @@ fn changed(old: &ScreenScene, new: &ScreenScene) -> ChangedArea;                
 
 前置代码：Y03、Y04。被用于：Y10、N13、Z05、Z07。
 
-Y03 给段数，Y04 给虚线。外部锚点是 kosmo 0.2（计数）与 0.5（设备上的画面）。局部重画要框架算出并收下比整面小的区域（请求 KO-11）：kosmo 已排进 `v0.3.0-dev.1`（`koine@99a8b048:plans/kosmo-0.3.md:614`「窗口只重画变了的部分；键盘溢出后焦点算离开」），还没有实现；没有时整面重画加降级。框架支持虚线（KO-08，还没有排版本）以后，虚线一档取消。规模上限先取临时值（DF23，照推荐写，负责人未定）。
+Y03 给段数，Y04 给虚线。外部锚点是 kosmo 0.2（计数）与 0.5（设备上的画面）。局部重画要框架算出并收下比整面小的区域（请求 KO-11）：已随 kosmo `v0.3.0-dev.1` 发布（2026-12-31；`koine@99a8b048:plans/kosmo-0.3.md:614`「窗口只重画变了的部分；键盘溢出后焦点算离开」）；取用的标签还没有它时整面重画加降级。框架支持虚线（KO-08，还没有排版本）以后，虚线一档取消。规模上限先取临时值（DF23，照推荐写，负责人未定）。
 
 **工程要点**
 
@@ -1606,13 +1606,13 @@ enum Announce { GestureStart, GestureEnd, Snapped(SlotRef), Degenerated(Subject)
 struct CanvasNode { of: SlotRef, bounds: PxRect, label: MessageId, value: Option<MessageId> }   // 0.6，请求 KO-09
 ```
 
-kosmo 写的一半：控件怎样交出子节点，节点标识怎样编号。它答一个画面至多 4,096 个，对象节点算在内，画布给出子节点还没有写过计划。框架现在的说法是「The tree of a surface has one node for each control of the control tree,」（`kosmo@611f599:docs/features/framework/accessibility.md:104`），唯一的例外是单行输入框里合成的文字节点（`kosmo@611f599:framework/ui/src/access.rs:17-18`「synthetic [`Role::TextRun`] child」），说明一个控件多个节点在结构上做得到（推断）。
+kosmo 写的一半：控件怎样交出子节点，节点标识怎样编号。它答一个画面至多 4,096 个，对象节点算在内；画布给出子节点登记为它的 UD-204，设计在它的 0.5 实例化时定，没有答应交付的版本。框架现在的说法是「The tree of a surface has one node for each control of the control tree,」（`kosmo@611f599:docs/features/framework/accessibility.md:104`），唯一的例外是单行输入框里合成的文字节点（`kosmo@611f599:framework/ui/src/access.rs:17-18`「synthetic [`Role::TextRun`] child」），说明一个控件多个节点在结构上做得到（推断）。
 
 **前置条件**
 
 前置代码：Y01、S07、J13。被用于：H11、N08。
 
-Y01、S07、J13 都在 0.1。对象清单在 H11。画布内节点要 kosmo 编程与证明版前后提供 KO-09 所要的能力，它现在没有计划，所以 0.6 的这一部分先当作“等待”；没有时清单照旧，功能不少，只是节点不在画布里。框架的无障碍树现在「are connected to no assistive technology」（`kosmo@611f599:docs/features/framework/platform-interface.md:957-958`），而朗读不在 kosmo 的 1.0 之内，所以 1.0 里这些节点只有测试在读。
+Y01、S07、J13 都在 0.1。对象清单在 H11。画布内节点要 kosmo 编程与证明版前后提供 KO-09 所要的能力，它已登记（UD-204）而没有答应版本，所以 0.6 的这一部分先当作“等待”；没有时清单照旧，功能不少，只是节点不在画布里。框架的无障碍树现在「are connected to no assistive technology」（`kosmo@611f599:docs/features/framework/platform-interface.md:957-958`），而朗读不在 kosmo 的 1.0 之内，所以 1.0 里这些节点只有测试在读。
 
 **工程要点**
 
@@ -1640,7 +1640,7 @@ Y01、S07、J13 都在 0.1。对象清单在 H11。画布内节点要 kosmo 编�
 **风险**（推断）
 
 - 描述与画面各写各的。早发现：同一个对象两处状态不同。退路：两处都只收 `ViewItem`。
-- 画布内节点一直不来（风险 R15）。早发现：编程与证明版的冻结清单里没有；到 2026-12-23 它没有写过计划。退路：清单承担，支持声明写明画布本身只有一个节点。
+- 画布内节点一直不来（风险 R15）。早发现：编程与证明版的冻结清单里没有；到 2026-12-23 它没有写过计划，次日登记为 UD-204，没有答应版本。退路：清单承担，支持声明写明画布本身只有一个节点。
 
 ## 域内依赖与建议顺序
 
@@ -1679,10 +1679,10 @@ Y01、S07、J13 都在 0.1。对象清单在 H11。画布内节点要 kosmo 编�
 | R07 整图求近似与精确值 | Y02、Y13 | 收（负责人 2026-12-24 已答），做在哪一版由 kalyx 的实例化定 | 用精确值的包络；拖动改为松手后更新 |
 | R09 采样轨迹 | Y03 | 收，其余同上 | 只画点，写“只画了 n 个点，没有证明相连” |
 | R18 圆锥的绘图数据 | Y03 | 分类与中心、焦点等数据在 kalyx 0.7 的计划里，到它实例化时逐条定 | 走隐式曲线追踪；准线作为输出不提供 |
-| KO-08 配色、虚线、透明填充、标签层、数学排版 | Y04、Y05、Y06 | 线型只有研究稿，没有版本；图形颜色与标签层没有写过 | 主题色、切段虚线、只描边、自画字形、普通文字 |
-| KO-09 多个对象节点 | Y15 | 一个画面至多 4,096 个，同一进程的几个画面合起来也不超过；画布给出子节点没有计划 | 对象清单 |
+| KO-08 配色、虚线、透明填充、标签层、数学排版 | Y04、Y05、Y06 | 颜色与虚线登记为它的 UD-202，标签的数学排版为 UD-217，都没有答应版本；半透明填充与标签层没有查到登记 | 主题色、切段虚线、只描边、自画字形、普通文字 |
+| KO-09 多个对象节点 | Y15 | 一个画面至多 4,096 个；同一进程里没有给 `App::surface_view` 的几个画面合起来不超过，给了的各算各的；画布给出子节点登记为它的 UD-204，没有答应版本 | 对象清单 |
 | KO-10 错误条 | Y09 | 草图有种类、位置与文字三栏，文字由谁给没有写 | 自己的状态行 |
-| KO-11 局部重画与路径裁剪 | Y02、Y11 | 局部重画已排进 kosmo `v0.3.0-dev.1`，还没有实现；路径裁剪没有计划 | 局部重画没到时整面重画加降级；裁剪由 kyklo 自己做 |
+| KO-11 局部重画与路径裁剪 | Y02、Y11 | 局部重画已随 kosmo `v0.3.0-dev.1` 发布（2026-12-31）；路径裁剪登记为它的 UD-202，没有答应版本 | 取用的标签还没有局部重画时整面重画加降级；裁剪由 kyklo 自己做 |
 | KO-13 余弦与反正切 | Y03 | 外部应用算不算第一个调用者没有写；可以自己转调同一版 `libm` | 本仓库的整数算法 |
 | KO-16 坐标平面 | Y08 | 等比例与有理数视口已写，其余三样没有写 | 保留临时视口 |
 | KO-18 会签几何区域的数据 | Y09（错误条的文字与对象版本） | 与对方立场一致；草案 2026-12-31 已送，登记为它的 UD-237，还没有会签 | 照自己的草案做 |
