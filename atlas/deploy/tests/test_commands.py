@@ -977,7 +977,7 @@ class Launcher(CommandsCase):
         said = lambda *leads, **more: {**self.SAID, "sessions": [{**self.SESSION, **more}], "leads": list(leads)}
         self.ask()
         handed = {**other["handed"], "at": AT}
-        for good in (said(), said(context=0), said(context=100), said(*[one] * 50), said({**one, "context": 0}), said({name: value for name, value in one.items() if name != "context"}),
+        for good in (said(), said(context=0), said(context=100), said(*[one] * 32), said({**one, "context": 0}), said({name: value for name, value in one.items() if name != "context"}),
                      # Design rows 15 and 42, and state 10: which one it took over from, which took over from it and when, and whether its note says all.
                      said({**one, "from": "0a1b2c3d"}, {**other, "from": "0a1b2c3d", "handed": handed}), said({**one, "note": "whole"}, {**one, "note": "partial"})):
             with self.subTest(good=good):
@@ -989,7 +989,7 @@ class Launcher(CommandsCase):
                                                            {"handed": {**handed, "at": "now"}}, {"handed": {**handed, "at": None}}, {"handed": {"at": AT}}, {"from": None}, {"from": "the app"}, {"from": {"session": "0a1b2c3d"}},
                                                            {"note": True}, {"note": []}, {"note": "2027-01-15-project.md"}, {"kept": {"number": number(command())}})),
                       *(said({key: value for key, value in one.items() if key != name}) for name in ("session", "stage", "account", "status", "asked", "actual")),
-                      said(*[one] * 51), said(5), {**self.SAID, "leads": None}, {**self.SAID, "leads": {}}):
+                      said(*[one] * 33), said(5), {**self.SAID, "leads": None}, {**self.SAID, "leads": {}}):
             with self.subTest(wrong=wrong):
                 self.assertEqual(self.ask(launcher=wrong)[0], 400)
 

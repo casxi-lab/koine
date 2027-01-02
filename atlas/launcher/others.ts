@@ -6,7 +6,7 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { taskIn } from '../shared/session-names.ts';
+import { stageIn, taskIn } from '../shared/session-names.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 
 export interface Other {
@@ -63,6 +63,8 @@ export function othersIn(accounts: Record<string, string>, start: (pid: number) 
 
 /** The tasks it is a session of, by each of its names: that task's own, or one with a word after the number, as 证明. One that leads a project is of none, and one that reviews neither. */
 export const tasksOf = (other: Other): string[] => [...new Set(other.names.flatMap(n => taskIn(n) ?? []))];
+/** The stages that it leads, in the same way. `prefix`: what this launcher has before its titles. */
+export const stagesOf = (other: Other, prefix?: string): string[] => [...new Set(other.names.flatMap(n => stageIn(n, prefix) ?? []))];
 
 function pidsIn(dir: string): number[] {
   if (!statSync(dir).isDirectory()) throw new Error('no directory');

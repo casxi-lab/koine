@@ -39,10 +39,13 @@ export type StageName = keyof typeof STAGES;
  * What a command in the queue waits for: a session that cannot take it now, 继续 of its task, the ledger agent (or that it is
  * a newer one, reads the plan of the task's stage, or has read the main that the command was signed on), the launcher.
  */
-export const WAITS = ['busy', 'paused', 'ledger', 'agent-old', 'plan-unread', 'main-old', 'launcher', 'launcher-old', 'app-closed', 'app-signed-out', 'app-account', 'app-unread'] as const;
+export const WAITS = ['busy', 'paused', 'ledger', 'agent-old', 'plan-unread', 'main-old', 'launcher', 'launcher-old', 'app-closed', 'app-signed-out', 'app-account', 'app-unread', 'handing', 'old-open', 'no-note'] as const;
 /** Those of them that are of the Antigravity App (koine/0.4/A02/T04): it does not run, nobody is signed in, somebody else is (`detail`: which account, or `other`), or it cannot be read. */
 export const AWAY = ['app-closed', 'app-signed-out', 'app-account', 'app-unread'] as const satisfies readonly Waits[];
 export const isAway = (reason: string | undefined): reason is (typeof AWAY)[number] => AWAY.some(w => w === reason);
+/** And those of a handing over (koine/0.4/A03/T01): the stage is being handed over; the old session, which is one of the app, is still open; it is closed, and there is no note, or `detail` of them. */
+export const HANDING = ['handing', 'old-open', 'no-note'] as const satisfies readonly Waits[];
+export const isHanding = (reason: string | undefined): reason is (typeof HANDING)[number] => HANDING.some(w => w === reason);
 export type Waits = (typeof WAITS)[number];
 /** A start with this in the place of a workspace is for the App, and its account one of the App's; `antigravity-1` is that in a `detail`. */
 export const ANTIGRAVITY = 'antigravity';
@@ -55,7 +58,8 @@ export type Ended =
   | 'no-account' // the start of a task by an advance: a dispatch names the account
   | 'before-launcher' // signed while there was nobody to carry it out; `detail` removed: there was, and nobody any more before it was handed over
   | 'no-launcher' // five minutes old, and the launcher has not been there
-  | 'too-late'; // five minutes old, and something else held it up
+  | 'too-late' // five minutes old, and something else held it up
+  | 'too-old'; // of a handing over: a day old
 
 /** A stage as the site is told of it. */
 export interface Stage {

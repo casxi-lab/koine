@@ -103,7 +103,7 @@ export interface Entry extends Signed, Decision {
 }
 
 /** The kinds that are carried out and not only written down. Without a launcher only an advance is taken of them. */
-export const CARRIED: ReadonlySet<string> = new Set(['advance', 'dispatch', 'message', 'pause', 'resume', 'stop', 'restart']);
+export const CARRIED: ReadonlySet<string> = new Set(['advance', 'dispatch', 'message', 'pause', 'resume', 'stop', 'restart', 'handoff']);
 /** Those of them that the ledger holds. */
 export const IN_LEDGER: ReadonlySet<string> = new Set(['advance', 'dispatch']);
 

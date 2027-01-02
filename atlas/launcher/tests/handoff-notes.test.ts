@@ -145,7 +145,7 @@ describe('row 27: where several have a number', () => {
 describe('rows 25 and 26: a note of before', () => {
   const ACCOUNTS = ['1', '2', '3', '4'];
   /** The lengths of the records, by the account; an account that is not named has none. */
-  const at = (is: Record<string, number[] | undefined>, isAnother?: boolean) => lengthsOf(ACCOUNTS, a => (a in is ? is[a] : []), isAnother);
+  const at = (is: Record<string, number[] | undefined>) => lengthsOf(ACCOUNTS, a => (a in is ? is[a] : []));
   const then = at({ 2: [5000] })!, kept: Kept = { number: BEFORE, file: '2027-01-14-project.md', record: then };
   const counts = (now: Lengths | undefined, of = kept) => numbersFor(THIS, of, now);
 
@@ -159,10 +159,10 @@ describe('rows 25 and 26: a note of before', () => {
   });
   it.each<[string, ReturnType<typeof at>]>([
     ['it was written to since', at({ 2: [5001] })], ['it is shorter', at({ 2: [4999] })], ['it is gone', at({})], ['it was gone on with in another account', at({ 2: [5000], 3: [5200] })], ['and is there alone', at({ 3: [5000] })],
-    ['it was gone on with from another workspace', at({ 2: [5000, 5200] })], ['the account cannot be read', at({ 2: undefined })], ['another account cannot be read', at({ 2: [5000], 4: undefined })], ['its length cannot be told', at({ 2: [0] })], ['another conversation was begun in it', at({ 2: [5000] }, true)],
+    ['it was gone on with from another workspace', at({ 2: [5000, 5200] })], ['the account cannot be read', at({ 2: undefined })], ['another account cannot be read', at({ 2: [5000], 4: undefined })], ['its length cannot be told', at({ 2: [0] })],
   ])('case 6: not where %s', (_, now) => expect(counts(now)).toEqual([THIS]));
   it('nothing can be kept of what cannot be compared', () => {
-    expect([at({}), at({ 1: undefined }), at({ 2: [5000], 1: undefined }), at({ 2: [5000, 0] }), at({ 2: [NaN] }), at({ 2: [5000] }, true), lengthsOf([], () => [1])]).toEqual(Array(7).fill(undefined));
+    expect([at({}), at({ 1: undefined }), at({ 2: [5000], 1: undefined }), at({ 2: [5000, 0] }), at({ 2: [NaN] }), lengthsOf([], () => [1])]).toEqual(Array(6).fill(undefined));
   });
   it('an account that has come since and has no record of it changes nothing; one that had it and is no longer in the config does', () => {
     expect(counts(lengthsOf([...ACCOUNTS, '5'], a => (a === '2' ? [5000] : [])))).toEqual([THIS, BEFORE]);

@@ -8,8 +8,8 @@
 // - that something is to be said is here, with the line of the journal that will say so (`toBeSent`). Where the journal is not that long, it was not said;
 // - what came of it is here (`end`) before the journal says it, and the command is dropped from here (`over`) once that does.
 //
-// The file goes with the journal by the place that is written down in it, as the roster's is, but it has to keep up with it: `save` is to follow each line of the journal, of
-// whatever command. So it is at most the one line behind that a launcher was stopped after. One that is further behind is an older copy, or a launcher without it has run since: then
+// The file goes with the journal by the place that is written down in it, as the roster's is, but it has to keep up with it: `save` follows each line of the journal, of
+// whatever command (`Journal.onLine`). So it is at most the one line behind that a launcher was stopped after. One that is further behind is an older copy, or a launcher without it has run since: then
 // nobody can tell what was done of a handing over, nor in a session that had left a note. What is under way is lost (`lost`), as where the file is gone, and no note is kept.
 // A file that is there and is damaged keeps the launcher from starting, as with the roster.
 
@@ -70,21 +70,18 @@ export interface Handover {
   record?: Lengths;
   /** The new session's id. */
   next?: string;
-  sent?: Sent;
+  last?: Saying;
   /** The new session has said what it did of each step. The site may have that by now, and it is known here alone. */
   replied?: true;
   /** What came of it, which the journal may not have yet. */
   end?: Became;
 }
-/** What was to be said last. */
-export interface Sent {
+/** What was to be said last. How it came each time the session's record says, and not this file. */
+export interface Saying {
   /** In which of the two sessions. */
   to: 'old' | 'new';
-  /** How often it was to be, with this time. */
+  /** How often it was to be there, with this time. */
   seq: number;
-  /** How often it is known to have come as a turn of its own, and into another one (claude.ts, `Arrival`). */
-  own: number;
-  merged: number;
   /** The line of the journal that says it. */
   line: number;
 }
@@ -122,8 +119,8 @@ export class Leads {
       const c = commands.get(h.digest);
       return c !== undefined && isOpen(c);
     });
-    const unsaid = this.handovers.filter(h => h.sent !== undefined && h.sent.line > lines);
-    for (const h of unsaid) h.sent = h.sent!.seq > 1 ? { ...h.sent!, seq: h.sent!.seq - 1, line: lines } : undefined;
+    const unsaid = this.handovers.filter(h => h.last !== undefined && h.last.line > lines);
+    for (const h of unsaid) h.last = h.last!.seq > 1 ? { ...h.last!, seq: h.last!.seq - 1, line: lines } : undefined;
     // At once: the next line of the journal would pass for the one that was not written.
     if (this.isOld || unsaid.length > 0 || this.handovers.length < before.length) this.save();
   }
@@ -157,6 +154,10 @@ export class Leads {
   }
 
   byId = (id: string | undefined): Lead | undefined => this.sessions.find(s => s.id === id);
+  remove(s: Lead): void {
+    this.sessions = this.sessions.filter(o => o !== s);
+    this.save();
+  }
   of = (digest: string): Handover | undefined => this.handovers.find(h => h.digest === digest);
   /** The one of a stage that was opened last, and so the one that leads it: one that never was ready is not. */
   lastOf = (stage: string): Lead | undefined => this.sessions.findLast(s => s.stage === stage && s.version !== undefined);
@@ -173,11 +174,12 @@ export class Leads {
   }
 
   /** That it is said now, for the first time to this one of the two or once more: right before the journal's line. */
-  toBeSent(h: Handover, to: Sent['to']): void {
-    const { seq, own, merged } = h.sent?.to === to ? h.sent : { seq: 0, own: 0, merged: 0 };
-    h.sent = { to, seq: seq + 1, own, merged, line: this.journal.place.lines + 1 };
+  toBeSent(h: Handover, to: Saying['to']): void {
+    h.last = { to, seq: this.saidTo(h, to) + 1, line: this.journal.place.lines + 1 };
     this.save();
   }
+  /** How often it was said to this one of the two. */
+  saidTo = ({ last }: Handover, to: Saying['to']): number => (last?.to === to ? last.seq : 0);
 
   /** The new session, before it is opened, in the place of one that was only half opened. */
   toBeOpened(h: Handover, s: Lead): void {

@@ -40,7 +40,7 @@ const result = (digest: string, keepsUp = true) => line({ what: 'result', digest
 /** Say it in one of the two, as the launcher does. */
 function say(h: Handover, to: 'old' | 'new'): void {
   leads.toBeSent(h, to);
-  line({ what: 'sending', digest: h.digest, seq: h.sent!.seq, from: 0 });
+  line({ what: 'sending', digest: h.digest, seq: h.last!.seq, from: 0 });
 }
 /** A handing over that was taken. */
 function begun(more: Partial<Handover> = {}): Handover {
@@ -67,8 +67,6 @@ describe('what is kept', () => {
     leads.apps = [{ id: 'app', stage: 'krepi/0.1', kept: { number: number(B), partial: true, record: { 1: [3, 4], 4: [5] } } }];
     begun({ step: 'told', old: { id: 'app', app: true }, note: { number: number(A), file: '2027-01-15-project.md', partial: true }, record: { 1: [3] }, next: 'new', replied: true, end: { state: 'not-followed', reason: 'stuck', detail: 'told' } });
     say(leads.handovers[0], 'old');
-    Object.assign(leads.handovers[0].sent!, { own: 1, merged: 2 });
-    leads.save();
     const { sessions, handovers, apps } = structuredClone({ sessions: leads.sessions, handovers: leads.handovers, apps: leads.apps });
     start();
     expect({ sessions: leads.sessions, handovers: leads.handovers, apps: leads.apps }).toEqual({ sessions, handovers, apps });
@@ -101,24 +99,22 @@ describe('design row 46: each step is there before it is done', () => {
   it('what was only to be said is taken back, and what the journal says was sent stands', () => {
     const h = begun();
     leads.toBeSent(h, 'old');
-    expect(onDisk().handovers[0].sent).toMatchObject({ to: 'old', seq: 1 });
+    expect(onDisk().handovers[0].last).toMatchObject({ to: 'old', seq: 1 });
     start();
-    expect(leads.of(A)!.sent).toBeUndefined();
+    expect(leads.of(A)!.last).toBeUndefined();
 
     say(leads.of(A)!, 'old');
-    Object.assign(leads.of(A)!.sent!, { merged: 1 });
-    leads.save();
     start();
-    expect(leads.of(A)!.sent).toMatchObject({ to: 'old', seq: 1, own: 0, merged: 1 });
+    expect(leads.of(A)!.last).toMatchObject({ to: 'old', seq: 1 });
     leads.toBeSent(leads.of(A)!, 'old');
     start();
-    expect(leads.of(A)!.sent).toMatchObject({ to: 'old', seq: 1, own: 0, merged: 1 });
+    expect(leads.of(A)!.last).toMatchObject({ to: 'old', seq: 1 });
     // The journal has the line, and the launcher was stopped right after it.
     leads.toBeSent(leads.of(A)!, 'old');
     journal.write({ what: 'sending', digest: A, seq: 2, from: 0 });
     for (const _ of [1, 2]) {
       start();
-      expect(leads.of(A)!.sent).toMatchObject({ to: 'old', seq: 2, own: 0, merged: 1 });
+      expect(leads.of(A)!.last).toMatchObject({ to: 'old', seq: 2 });
       leads.save();
     }
   });
@@ -129,23 +125,20 @@ describe('design row 46: each step is there before it is done', () => {
     start();
     line({ what: 'received', digest: B, number: number(B), kind: 'stop', signed: at(0) }, false);
     start();
-    expect(leads.of(A)!.sent).toBeUndefined();
+    expect(leads.of(A)!.last).toBeUndefined();
   });
 
   it('design row 50: in the new session it is said for the first time, however often it was in the old one', () => {
     const h = begun();
-    for (const own of [0, 1]) {
-      say(h, 'old');
-      h.sent!.own = own;
-    }
-    expect(h.sent).toMatchObject({ to: 'old', seq: 2, own: 1 });
-    say(h, 'new');
-    expect(h.sent).toMatchObject({ to: 'new', seq: 1, own: 0, merged: 0 });
-    // To the new one it was not: then nothing was said to it, whatever was to the other.
-    h.sent = { to: 'old', seq: 2, own: 1, merged: 0, line: 3 };
+    for (const _ of [1, 2]) say(h, 'old');
+    expect([h.last, leads.saidTo(h, 'old'), leads.saidTo(h, 'new')]).toMatchObject([{ to: 'old', seq: 2 }, 2, 0]);
+    // Only to be said to the new one: then nothing was, whatever was to the other.
     leads.toBeSent(h, 'new');
     start();
-    expect(leads.of(A)!.sent).toBeUndefined();
+    expect(leads.saidTo(leads.of(A)!, 'new')).toBe(0);
+    say(leads.of(A)!, 'new');
+    start();
+    expect(leads.saidTo(leads.of(A)!, 'new')).toBe(1);
   });
 
   it('what came of one is there until the journal has it, and then it goes', () => {
@@ -179,7 +172,7 @@ describe('design row 53: where the file fails', () => {
     expect([readFileSync(file(), 'utf8'), journal.digests.length]).toEqual([before, lines]);
     fails = undefined;
     start();
-    expect(leads.of(A)!.sent).toMatchObject({ seq: 1 });
+    expect(leads.of(A)!.last).toMatchObject({ seq: 1 });
     // So with the first of all: nothing of the command is anywhere.
     fails = 'before';
     expect(() => leads.begin(handover({ digest: B }))).toThrow(Stopped);

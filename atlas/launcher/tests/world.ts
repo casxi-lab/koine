@@ -67,6 +67,8 @@ export class Claude {
   /** The same of each call, by its id; whose the session is, as it was told; and the events that it was given to write. */
   readonly heard: Record<string, Told[]> = {};
   task?: string;
+  /** The stage that it leads, as it was told. */
+  stage?: string;
   readonly drafts: (Draft & { waits?: true })[] = [];
   ignores: 'nothing' | 'term' | 'everything' = 'nothing';
   readonly id: string;
@@ -189,6 +191,11 @@ export class Claude {
   /** What its channel server is told of a call, whose it is, or what to write into the ledger. */
   tell(m: Parameters<Channel['tell']>[0]): void {
     if (m.op === 'task') this.task = m.task;
+    if (m.op === 'leads') this.stage = m.stage;
+    if (m.op === 'anew') {
+      const { [m.number]: _, ...results } = this.state?.results ?? {};
+      this.state = { ...this.state!, results };
+    }
     if (m.op === 'write' && this.task === undefined) throw new Error('an event before it was told whose it is');
     if (m.op === 'write') this.drafts.push({ ...m.draft, ...(m.waits && { waits: m.waits }) });
     if (m.op !== 'told' || !(m.call in (this.state?.calls ?? {}))) return;

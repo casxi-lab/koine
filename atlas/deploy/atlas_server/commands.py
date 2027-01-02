@@ -90,6 +90,7 @@ SESSION = re.compile(r"[0-9a-f]{8}")
 SESSION_STATUS = {"stopped", "lost", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
 MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
 SESSIONS = 50
+LEADS = 32  # the sessions that lead a stage
 UNSEEN = {"Cc", "Cf", "Zl", "Zp"}  # Unicode's categories of what is in no name of a program (atlas/launcher/protocol.ts, PROGRAM)
 SWAP = {"tight", "very-tight", "unread", None}
 PROGRAMS = 10
@@ -386,7 +387,7 @@ def _launcher(value):
             and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"])
             and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"]))
             and ("notices" not in value or _notices(value["notices"])) and ("antigravity" not in value or _antigravity(value["antigravity"]))
-            and ("leads" not in value or isinstance(value["leads"], list) and len(value["leads"]) <= SESSIONS and all(_lead(one) for one in value["leads"]))
+            and ("leads" not in value or isinstance(value["leads"], list) and len(value["leads"]) <= LEADS and all(_lead(one) for one in value["leads"]))
             and ("talk" not in value or isinstance(value["talk"], list) and len(value["talk"]) <= TALK and all(_reply(one) for one in value["talk"])))
 
 

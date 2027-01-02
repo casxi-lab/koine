@@ -83,11 +83,11 @@ export interface Kept extends Omit<Note, 'file'> {
 
 /**
  * How long the records of a session are in all `accounts`, one that has none left out. `read`: the lengths in one account, or undefined where they cannot be told.
- * `isAnother`: another conversation was begun in its process (/clear), and what was done there its own record does not have. None, where it cannot be compared.
+ * None, where it cannot be compared.
  */
-export function lengthsOf(accounts: readonly string[], read: (account: string) => readonly number[] | undefined, isAnother = false): Lengths | undefined {
+export function lengthsOf(accounts: readonly string[], read: (account: string) => readonly number[] | undefined): Lengths | undefined {
   const all = accounts.map(a => [a, read(a)] as const);
-  if (isAnother || all.every(([, of]) => of?.length === 0) || all.some(([, of]) => of === undefined || of.some(n => !(n > 0)))) return undefined;
+  if (all.every(([, of]) => of?.length === 0) || all.some(([, of]) => of === undefined || of.some(n => !(n > 0)))) return undefined;
   return Object.fromEntries(all.filter(([, of]) => of!.length > 0).map(([a, of]) => [a, [...of!].sort((x, y) => x - y)]));
 }
 
