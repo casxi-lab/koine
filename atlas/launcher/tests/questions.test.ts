@@ -2,7 +2,7 @@
 // is world.ts's, the ledger and the verifier what the test says of them: the writing itself is in asking.test.ts, and all the programs together in
 // verifier/tests/whole.test.ts.
 
-import { existsSync, readdirSync, readFileSync, renameSync, statSync, truncateSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, renameSync, statSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Ask, askedOf } from '../../shared/ask.ts';
@@ -792,6 +792,76 @@ describe('an answer that comes into another turn', () => {
     expect([t.seqs(), turns(t, g)]).toEqual([[1, 2, 3], 2]);
     t.c.finish();
     expect(await t.carry(1, g)).toEqual([DONE]);
+  });
+
+  it('A02/T03, case 18: a receipt that comes while the record cannot be read counts by what that says later: it came from a turn that it was in after one that broke off', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision), { answers } = t.c, record = recordOf(t.c.account, t.c.id)!;
+    t.c.answers = () => answers.call(t.c, FAILED);
+    await t.carry(1, g);
+    mends(t.c);
+    t.c.yields();
+    t.c.set('busy');
+    await t.carry(605, g);
+    renameSync(record, `${record}.away`);
+    t.c.record = l => appendFileSync(`${record}.away`, `${JSON.stringify(l)}\n`);
+    t.c.absorb();
+    t.c.ack(g.number);
+    expect(await t.carry(1, g)).toEqual([THERE]);
+    renameSync(`${record}.away`, record);
+    Reflect.deleteProperty(t.c, 'record');
+    expect(await t.carry(1, g)).toEqual([THERE]);
+    t.c.finish();
+    await t.carry(1, g);
+    expect([t.seqs(), turns(t, g)]).toEqual([[1, 2, 3], 2]);
+    t.c.finish();
+    expect(await t.carry(1, g)).toEqual([DONE]);
+  });
+
+  it('A02/T03, case 18: the lines of its turn may come into the record a little after its file says that it is at rest: one that was done and read is not said again, and what comes next waits for that', async () => {
+    for (const looks of [1, 2]) {
+      const { t, g } = await merged(), { answers } = t.c, late: object[] = [];
+      t.c.ack(g.number);
+      await t.carry(1, g);
+      t.c.answers = () => undefined;
+      t.c.finish();
+      await t.carry(0.5, g);
+      t.c.record = l => void late.push(l);
+      answers.call(t.c);
+      t.c.finish();
+      for (let i = 0; i < looks; i++) {
+        t.world.now += 45;
+        t.launcher.tick();
+        expect((await t.do('advance')).answer.ok, String(looks)).toBe(false);
+      }
+      mends(t.c);
+      Reflect.deleteProperty(t.c, 'record');
+      late.forEach(l => t.c.record(l));
+      expect(await t.carry(1, g), String(looks)).toEqual([DONE]);
+      expect(t.seqs(), String(looks)).toEqual([1, 2]);
+    }
+  });
+
+  it('A02/T03, case 18: what the session says to other words after a turn of its own that has no line is nothing of it, also for a launcher that was started again and reads the record from its start', async () => {
+    for (const isAnew of [false, true]) {
+      const { t, g } = await merged();
+      t.c.ack(g.number);
+      await t.carry(1, g);
+      t.c.answers = () => undefined;
+      t.c.finish();
+      await t.carry(0.5, g);
+      mends(t.c);
+      t.c.set('idle'); // it was stopped there by hand
+      t.c.words('别的');
+      t.c.answers();
+      t.c.set('busy');
+      if (isAnew) t.start();
+      await t.carry(1, g);
+      t.c.finish();
+      expect(await t.carry(1, g), String(isAnew)).toEqual([THERE]);
+      expect(t.seqs(), String(isAnew)).toEqual([1, 2, 3]);
+      t.c.finish();
+      expect(await t.carry(1, g), String(isAnew)).toEqual([DONE]);
+    }
   });
 
   it('A02/T03, case 18: a receipt is kept that comes before the line of the session\'s that it is in, and is enough when that turn is over', async () => {
