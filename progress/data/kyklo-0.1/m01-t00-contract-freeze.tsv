@@ -1,0 +1,49 @@
+group	item_key	criterion	spec_basis	expected	note
+type_map	Stamp	D1	基础页与I03	直接复用kyklo_model::Stamp与accept_stamp	四字段与单入口完全一致
+type_map	DescriptionTypes	D1	I02与I03	复用StepId/SlotRef/Construction/Step/KnownKind/ObjectKind/Coordinate/PathParam/Turn/Follow/Branch/Label/Winding/RuleVersion	均取自kyklo_model::description；Winding.turns为Integer，路径净圈数PathTurn.net用i32
+type_map	StateTypes	D1	S04与I03	单步结果复用OwnState/Reason(20)/UndecidedWhy(7)；传播与终结复用ObjectState/SlotEvaluation/propagate/finalize_request	后端只答单步自身结果，不重复写传播
+type_map	Enclosure	D1	I03与Y02	复用kyklo_model::Enclosure（有理数端点闭区间，无公开中点函数）	替代I03草图Dyadic，直接衔接kyklo-view
+type_map	NodeReplyKind	D6	S02与I03	NodeReply新增kind: Option<ObjectKind>记录可用槽本次实际种类	支撑S02反演输出在Circle与Line间切换及协议校验
+type_map	NodeReplySlotNotes	D6	S02与I03	NodeReply新增notes: Vec<SlotNote>承载结构化附注（TangentCoincidentLabels/RecoveredMaySwitchBranch/KindMismatch/PartialSolutions/CollinearPolygonZeroArea）	不改kyklo_model::SlotEvaluation；纯枚举与类型，无自然语言句子
+type_map	ComparisonTier	D1	I03三档比较	公开枚举ComparisonTier::{ByteExact, PropertyBound, Uncompared}标明每条契约用例档位	不滞留于注释，直接写入类型与报告
+type_map	ContractRunner	D1	I03与仓库规则	kyklo-kernel公开run_contract_suite返回逐条ContractCaseResult，无panic/unwrap	由kyklo-kernel-scripted测试调用断言，0.4复用跑真实内核
+type_map	PortLocation	D1	并行分文件表	端口trait与新增请求/答复/路径/形状/终态/拒绝类型全置于crates/kyklo-kernel	不动kyklo-model非描述文件；YD-06/YD-07知悉不锁死后续层位调整
+type_map	ExactBytesEncoding	D1	I03第1档与I08	Values答复只带degree与encoded_len，精确字节经Ask::ExactBytes(SlotRef)按对象类型标签+kyklo-model规范有理编码交回；无理表项答Unavailable且grade不为Exact	不另造有理数编码，近似不冒充精确
+type_map	ScriptedClassification	D4	I04与E01	kyklo-kernel-scripted公开STEP_EVAL_TABLE(29项)与EXACT_RATIONAL_STEPS	不把替身私有细节漏进kyklo-kernel，供后续P00/T00 dev-dep核对
+entry_support	Move	D1	基础页端口表与I03	support()为true；接受path/then至少其一，全空拒EmptyMove	合成检查与求值一份请求
+entry_support	Decide	D1	基础页端口表与I03	0.1 support()为false；submit()拒Refused::Unsupported(EntryName::Decide)	内容类型归后续版本J07
+entry_support	NearestOn	D1	基础页端口表与I03	0.1 support()为false；submit()拒Refused::Unsupported(EntryName::NearestOn)	内容类型归后续版本E13/S06
+entry_support	ReadExact	D1	基础页端口表与I03	0.1 support()为false；submit()拒Refused::Unsupported(EntryName::ReadExact)	内容类型归后续版本H05
+entry_support	SampleLocus	D1	基础页端口表与I03	0.1 support()为false；submit()拒Refused::Unsupported(EntryName::SampleLocus)	内容类型归后续版本J09
+entry_support	LocusEquation	D1	基础页端口表与I03	0.1 support()为false；submit()拒Refused::Unsupported(EntryName::LocusEquation)	内容类型归后续版本J11
+entry_support	Prove	D1	基础页端口表与I03	0.1 support()为false；submit()拒Refused::Unsupported(EntryName::Prove)	内容类型归后续版本J12
+entry_support	ExactBytes	D1	基础页端口表与I03/I08	0.1 support()为true；对有理精确对象交回规范有理编码（复用kyklo-model CanonicalInt/CanonicalRational规则，不另造），对无理数照表项明确答Unavailable（绝不以近似冒充精确）	支撑I03第1档精确值逐字节比对及后续M01/T01、P00/T00、P00/T02
+d1_faults	fault_state	D1	任务行D1与I03	篡改节点OwnState（如Collinear改Available），精准击穿状态契约用例	包着正确后端的独立故障包装器
+d1_faults	fault_reason	D1	任务行D1与I03	保持Degenerate但改错Reason（如Collinear改Parallel），精准击穿原因契约用例	独立故障包装器
+d1_faults	fault_stamp	D1	任务行D1与I03	篡改答复Stamp版本或代次，精准击穿戳一致契约用例	独立故障包装器
+d1_faults	fault_job_end	D1	任务行D1与I03	缺漏或重复Part::End或退化误报Failed，精准击穿终态唯一与三层分离契约用例	独立故障包装器
+d1_faults	fault_enclosure	D1	任务行D1与I03	平移Shape包络使其不含真值或超eps，精准击穿PropertyBound区间契约用例	独立故障包装器
+d1_faults	fault_drop_event	D1	任务行D1与I03	漏报路径事件（如甲-1相切或戊-1共线改Arrived空报告），精准击穿路径事件契约用例	独立故障包装器
+d3_limits	steps_4096_vs_4097	D3	S15与I03	4096步收下，4097步拒TooManySteps{count:4097,limit:4096}	直接引用MAX_OPEN_STEPS
+d3_limits	legs_64_vs_65	D3	S15与I03	64段收下，65段拒TooManyLegs{count:65,limit:64}	直接引用MAX_STEPS_PER_TAKE
+d3_limits	bytes_65536_vs_65537	D3	S15与I03	65536B收下，65537B拒TooLarge{bytes:65537,limit:65536}	直接引用MAX_DESCRIPTION_BYTES；确定性request_encoded_byte_len按同款规范LEB128计构造与各段
+d3_limits	format_major_1_vs_2	D3	I02与I03	format_major=1收下，0与2拒UnknownFormat{got,supported:1}	直接引用FORMAT_MAJOR
+d5_checks	dev_only_dep	D5	任务行D5与layout.toml	真实仓库清单校验kyklo-kernel-scripted不在发布依赖图；故意加进非测试crate的dependencies时layout检查失败	在xtask/src/layout.rs补真实清单测试，不动放行规则
+d5_checks	screen_coord_compile_fail	D5	任务行D5与I01	kyklo-view加dev-dep kyklo-kernel及成对doctest：合法Coordinate入端口编过，仅换DrawPoint编译失败	相邻对照只差那一处表达式
+d5_checks	first_line_banner	D5	任务行D5与Q2	公开常量SCRIPTED_BACKEND_BANNER="scripted backend, no geometry capability"；脚本化后端每份输出首行固定输出并测试检验	判据中文第一行的英文等价句，与release_notes检查一致；中文留用语表
+d6_samples	sample_1_equilateral	D6	construction-samples.md#1	6步：#3/#4有理圆逐字节同，#5 Left(2,2*sqrt(3))与#6面积4*sqrt(3)查表区间含真值并独立代回	K01
+d6_samples	sample_2_circumcircle	D6	construction-samples.md#2	8步：#4/#5有理外接圆(2,1)r^2=5逐字节同，#6=4，#7=3*sqrt(2)/#8=sqrt(10)区间含真值并代回平方	K13
+d6_samples	sample_3_pentagon	D6	construction-samples.md#3	16步深11：有理步#3-#8逐字节同，无理步#9-#16查表区间含真值并代回五边等长10-2*sqrt(5)与4次方程	K37
+d6_samples	sample_4_circle_point	D6	construction-samples.md#4	7步：#3(0,0)r^2=4、#5(6/5,8/5)、#6(13/5,4/5)逐字节同，#7 cos=3/5,sin=4/5与winding(0,None)一致	K46
+d6_samples	sample_5_two_circles	D6	construction-samples.md#5	6步：#2(0,0)r^2=25、#4(4,0)r^2=9、#5 Left(4,3)、#6 Right(4,-3)全精确逐字节同	K64
+d6_samples	sample_6_line_follow	D6	construction-samples.md#6	8步：#3-#8全精确有理逐字节同，#5 KeepRatio=(3,0)与#6 KeepDistance=(3/2,0)区分正确	K66
+d6_samples	sample_7_grid_335	D6	construction-samples.md#7	335步全真算可用，所有300个格点交点#(69+19(i-1)+j)=(i,j)逐字节精确相等	K68
+d6_samples	sample_8a_robust_square	D6	construction-samples.md#8a	7步全真算：#4(-1,3)、#6(2,4)、#7顶点与面积10逐字节精确相等	K70a
+d6_samples	sample_8b_visual_square	D6	construction-samples.md#8b	5步全真算：#5四顶点与面积101/10逐字节精确相等	K70b
+d6_samples	sample_8c_coincidental_square	D6	construction-samples.md#8c	5步全真算：#5四顶点与面积10逐字节精确相等	K70c
+d6_samples	s02_r_half	D6	S02示例	反演圆心(4/3,0)r^2=4/9(Available/Circle)；左交点(7/8,-sqrt(15)/8)(Available/Point)；圆心(4/3,0)	扩展步code=30
+d6_samples	s02_r_9_10	D6	S02示例	反演圆心(100/19,0)r^2=8100/361(Available/Circle)；左交点(119/200,-sqrt(25839)/200)(Available/Point)；圆心(100/19,0)	扩展步code=30
+d6_samples	s02_r_1	D6	S02示例	反演步Available/Line(x=1/2)；两下游皆Degenerate(KindMismatch)并附SlotNote::KindMismatch{wanted:CIRCLE,got:Line}	换种类不是事件
+d6_samples	s02_r_3_2	D6	S02示例	反演圆心(-4/5,0)r^2=36/25(Available/Circle)；左交点(-1/8,3*sqrt(7)/8)附SlotNote::RecoveredMaySwitchBranch；圆心恢复(-4/5,0)	恢复换到x轴上方
+d6_samples	s02_r_2	D6	S02示例	反演圆心(-1/3,0)r^2=4/9(Available/Circle)；左交点(-1,0)附SlotNote::TangentCoincidentLabels；圆心(-1/3,0)	内切两编号同一点
+d6_samples	s02_coincident_circles	D6	任务行D6与算例乙-1	同心等径两圆求交答Degenerate(CoincidentObjects)，非KindMismatch	对应算例乙-1
