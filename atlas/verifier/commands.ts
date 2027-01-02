@@ -14,6 +14,8 @@
 //                     clock that is right now: shows both, asks, and has the clock measured from now on
 //   recover           when the verifier's files are gone, damaged or an old copy (recover.ts): makes them anew from the
 //                     ledger, and asks of each passkey whether it is kept. While one is not finished no other command runs
+//   push-key [--replace]  the key pair by which the push services know the verifier (pushes.ts): makes it, unless there is one, and
+//                     shows the public half. Anew, each phone has to turn its notifications on once more
 //
 // The verifier may be running: `keys.json` is its own to read only, and `status` writes nothing, so they do not disturb it; `resume-clock`
 // takes the state itself, which the verifier has let go while it is stopped for its clock. A state that is not whole
@@ -31,17 +33,18 @@ import { checkEnrolment, ENROL_MS } from './enrol.ts';
 import { fingerprintOf, isKey, readKeys, saveKeys } from './keys.ts';
 import { AgentLedger } from './ledger.ts';
 import type { Next } from './next.ts';
+import { makeKeys } from './pushes.ts';
 import { recover } from './recover.ts';
 import { CLOCK_SLACK, createLogs, type Entry, holdLock, isRecovering, Locked, lookAt, stageSaid, State } from './state.ts';
 import type { Terminal } from './terminal.ts';
 
-const USAGE = 'usage: node <verifier.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | recover | start';
+const USAGE = 'usage: node <verifier.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | recover | push-key [--replace] | start';
 
 /** Runs one command; its exit status. `next`: by which it says what is to be typed after it. */
 export async function run(argv: readonly string[], config: Config, t: Terminal, now: () => number = Date.now, next?: Next): Promise<number> {
   const [command, arg] = argv;
-  const json = command === 'status' && arg === '--json';
-  if (argv.length !== (command === 'enrol' || command === 'revoke' || json ? 2 : 1)) return usage(t);
+  const json = command === 'status' && arg === '--json', replace = command === 'push-key' && arg === '--replace';
+  if (argv.length !== (command === 'enrol' || command === 'revoke' || json || replace ? 2 : 1)) return usage(t);
   // `recover` says itself, in the owner's language, that there is none.
   if (command !== 'recover' || existsSync(config.state)) checkPrivateDir(config.state, 'the state directory');
   if (command !== 'recover' && isRecovering(config.state)) {
@@ -71,6 +74,11 @@ export async function run(argv: readonly string[], config: Config, t: Terminal, 
       return resumeClock(config, t, now);
     case 'recover':
       return recover(config, t, now, config.ledger === undefined ? undefined : new AgentLedger(config.ledger), next);
+    case 'push-key': {
+      const { publicKey, isNew } = makeKeys(config.state, replace);
+      t.say(`${isNew ? 'made' : 'there is one already, and it stays'}: ${publicKey}`);
+      return 0;
+    }
     default:
       return usage(t);
   }
